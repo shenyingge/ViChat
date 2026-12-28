@@ -1,0 +1,282 @@
+name: Build and release ViChat
+
+on:
+  pull_request:
+  push:
+    branches: ['**']
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      soak:
+        description: Offline soak duration in seconds
+        type: choice
+        default: '60'
+        options: ['60', '1800', '7200']
+  schedule:
+    - cron: '17 3 * * 1'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: vichat-${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  CI: 'true'
+
+jobs:
+  test:
+    name: Offline tests (${{ matrix.os }}, Node ${{ matrix.node }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        node: [22]
+        include:
+          - os: ubuntu-latest
+            node: 24
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: ${{ matrix.node }}
+          package-manager-cache: false
+      - run: npm ci --ignore-scripts
+      - run: npm run test:ci
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        if: always()
+        with:
+          name: unit-${{ matrix.os }}-${{ matrix.node }}
+          path: reports/
+          if-no-files-found: warn
+          retention-days: 7
+
+  quality:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 22
+          package-manager-cache: false
+      - run: npm ci --ignore-scripts
+      - run: npm run verify:source
+      - run: npm run lint
+      - name: Validate Actions workflows
+        run: |
+          go install github.com/rhysd/actionlint/cmd/actionlint@v1.7.7
+          "$(go env GOPATH)/bin/actionlint" .github/workflows/*.yml
+      - name: Stress offline Codex, Cursor and Antigravity communication
+        run: npm run test:mock:load
+      - name: Summarize simulated traffic
+        if: always()
+        run: |
+          if [[ -f reports/mock-load.txt ]]; then
+            echo '### Offline AI communication' >> "$GITHUB_STEP_SUMMARY"
+            grep -E 'concurrent chats|simultaneous RPCs|tests [0-9]+|pass [0-9]+|fail [0-9]+' reports/mock-load.txt >> "$GITHUB_STEP_SUMMARY" || true
+          fi
+      - run: npm run test:coverage
+      - name: Add coverage to the summary
+        if: always()
+        run: |
+          if [[ -f reports/coverage.txt ]]; then
+            echo '### Coverage for exercised modules' >> "$GITHUB_STEP_SUMMARY"
+            grep 'all files' reports/coverage.txt >> "$GITHUB_STEP_SUMMARY" || true
+          fi
+      - name: Repeat session and transport tests
+        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || github.ref_type == 'tag'
+        run: npm run test:stress
+      - name: Check sustained RPC traffic, heap growth and child cleanup
+        env:
+          SOAK_SECONDS: ${{ github.event_name == 'schedule' && '1800' || inputs.soak || '60' }}
+        run: npm run test:soak -- "$SOAK_SECONDS"
+      - name: Audit dependencies
+        run: npm audit --audit-level=high
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        if: always()
+        with:
+          name: coverage-and-stress
+          path: reports/
+          if-no-files-found: warn
+          retention-days: 7
+
+  sidebar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 22
+          package-manager-cache: false
+      - run: npm ci --ignore-scripts
+      - run: ./node_modules/.bin/playwright install --with-deps chromium
+      - run: npm run test:ui
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        if: always()
+        with:
+          name: sidebar
+          path: reports/
+          if-no-files-found: warn
+          retention-days: 7
+
+  build:
+    needs: [test, quality, sidebar]
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 22
+          package-manager-cache: false
+      - run: npm ci --ignore-scripts
+      - run: npm run package:all
+      - run: npm run verify:packages
+      - name: Verify the release destination before a public build
+        if: github.event_name == 'push' && github.ref_type == 'tag' && vars.VICHAT_GITHUB_RELEASE == 'true'
+        run: node scripts/check-source.cjs --release
+      - name: Hash the exact release candidates
+        working-directory: dist
+        run: sha256sum ./*.vsix > SHA256SUMS
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: vichat-packages
+          path: |
+            dist/*.vsix
+            dist/SHA256SUMS
+          if-no-files-found: error
+          retention-days: 14
+
+  desktop:
+    needs: build
+    name: VS Code ${{ matrix.variant }} on ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 18
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        variant: [stable, insiders]
+        include:
+          - os: macos-latest
+            variant: stable
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 22
+          package-manager-cache: false
+      - run: npm ci --ignore-scripts
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          name: vichat-packages
+          path: dist
+      - name: Check artifact integrity
+        run: node scripts/checksums.cjs
+      - name: Verify installation in a disposable profile
+        if: runner.os != 'Linux'
+        run: npm run test:desktop -- ${{ matrix.variant }} --install-only
+      - name: Prepare the virtual display
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends xvfb xauth openbox
+      - name: Find the last published baseline for extended tests
+        if: runner.os == 'Linux' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || github.ref_type == 'tag')
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VARIANT: ${{ matrix.variant }}
+        run: bash scripts/previous.sh
+      - name: Launch installed files and test legacy session recovery
+        if: runner.os == 'Linux'
+        env:
+          VARIANT: ${{ matrix.variant }}
+          EXTENDED: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || github.ref_type == 'tag' }}
+        run: xvfb-run -a -s '-screen 0 1366x900x24' bash scripts/desktop-linux.sh
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        if: always()
+        with:
+          name: desktop-${{ matrix.os }}-${{ matrix.variant }}
+          path: reports/
+          if-no-files-found: warn
+          retention-days: 7
+
+  verified:
+    name: ViChat verified
+    needs: [test, quality, sidebar, build, desktop]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Require all checks
+        env:
+          JOB_RESULTS: ${{ toJSON(needs.*.result) }}
+        run: |
+          echo "### ViChat verification" >> "$GITHUB_STEP_SUMMARY"
+          echo "$JOB_RESULTS" >> "$GITHUB_STEP_SUMMARY"
+          jq -e 'length == 5 and all(. == "success")' <<< "$JOB_RESULTS"
+
+  release:
+    needs: verified
+    if: github.event_name == 'push' && github.ref_type == 'tag' && vars.VICHAT_GITHUB_RELEASE == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          name: vichat-packages
+          path: dist
+      - name: Verify the tested packages
+        working-directory: dist
+        run: sha256sum --strict -c SHA256SUMS
+      - name: Release both builds on GitHub
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: gh release create "$GITHUB_REF_NAME" --verify-tag --generate-notes dist/*.vsix dist/SHA256SUMS
+
+  marketplace:
+    needs: release
+    if: vars.VICHAT_GITHUB_RELEASE == 'true' && vars.VICHAT_MARKETPLACE == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: marketplace
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 22
+          package-manager-cache: false
+      - run: npm ci --ignore-scripts
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
+        with:
+          name: vichat-packages
+          path: dist
+      - run: node scripts/checksums.cjs
+      - run: node scripts/check-release.cjs --marketplace
+      - name: Publish the verified stable package
+        env:
+          VSCE_PAT: ${{ secrets.VSCE_PAT }}
+        run: |
+          test -n "$VSCE_PAT" || { echo "Missing Marketplace credential"; exit 1; }
+          ./node_modules/.bin/vsce publish --packagePath "dist/ViChat-${GITHUB_REF_NAME#v}-stable.vsix"

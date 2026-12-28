@@ -1,0 +1,54 @@
+'use strict';
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const path = require('node:path');
+const fs = require('node:fs');
+const os = require('node:os');
+const yaml = require('yaml');
+const pkg = require('../package.json');
+const { stage } = require('../scripts/package.cjs');
+const { checkSource, checkIdentity } = require('../scripts/check-source.cjs');
+const root = path.join(__dirname, '..');
+
+test('Source and localized guide links, versions, IDs and shell examples stay aligned', () => {
+  checkSource();
+  assert.throws(() => checkIdentity(pkg, ''));
+  assert.throws(() => checkIdentity(pkg, 'other/fork'));
+  assert.throws(() => checkIdentity({ ...pkg, homepage: pkg.bugs.url }));
+  assert.throws(() =>
+    checkIdentity({
+      ...pkg,
+      repository: { type: 'git', url: 'https://user:secret@github.com/user/project.git' }
+    })
+  );
+  const owner = checkIdentity(pkg);
+  assert.equal(checkIdentity(pkg, owner.toUpperCase()), owner);
+});
+
+test('Both VSIX variants keep license notices and exclude repository-only material', (t) => {
+  for (const target of ['stable', 'insiders']) {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vi-oss-'));
+    t.after(() => fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5 }));
+    const manifest = stage(target, dir);
+    assert.equal(manifest.license, pkg.license);
+    assert.deepEqual(manifest.repository, pkg.repository);
+    for (const name of ['LICENSE', 'THIRD_PARTY_NOTICES.txt', 'vendor/jsonc-parser/LICENSE.md'])
+      assert.deepEqual(fs.readFileSync(path.join(dir, name)), fs.readFileSync(path.join(root, name)));
+    assert.ok(!fs.existsSync(path.join(dir, 'docs')));
+    const readme = fs.readFileSync(path.join(dir, 'README.md'), 'utf8');
+    assert.doesNotMatch(readme, /repository-only|docs\/images|\]\([^)]*\.md(?:#|\))/);
+    assert.ok(readme.indexOf('Local backup and restore') < readme.indexOf('# Simplified Chinese'));
+    assert.match(readme, /# Simplified Chinese[\s\S]*64 MiB/);
+  }
+});
+
+test('Dependency reviews cover npm and Actions without auto-merge or custom registry tokens', () => {
+  const config = yaml.parse(fs.readFileSync(path.join(root, '.github/dependabot.yml'), 'utf8'));
+  assert.equal(config.version, 2);
+  assert.deepEqual(config.updates.map((u) => u['package-ecosystem']).sort(), ['github-actions', 'npm']);
+  assert.equal(config.registries, undefined);
+  for (const u of config.updates) {
+    assert.equal(u.schedule.interval, 'weekly');
+    assert.equal(u.directory, '/');
+  }
+});

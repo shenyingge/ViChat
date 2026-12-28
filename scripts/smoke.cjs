@@ -1,0 +1,86 @@
+'use strict';
+// Launch a temporary Extension Development Host. The fixture never contacts an AI service.
+const fs = require('node:fs');
+const path = require('node:path');
+const os = require('node:os');
+const { spawnSync } = require('node:child_process');
+const { stage } = require('./package.cjs');
+
+const variant = process.argv[2];
+const restore = process.argv[3]?.replace(/^--restore=/,'');
+if (restore && !['cursor','antigravity'].includes(restore)) throw Error('Unknown restore test provider.');
+const insiders = variant === 'insiders';
+if (!['stable', 'insiders'].includes(variant)) throw Error('Choose stable or insiders.');
+if (process.platform === 'win32') throw Error('The offline CLI fixture requires a POSIX host.');
+const base = process.platform === 'darwin' && Buffer.byteLength(os.tmpdir()) > 68 ? '/tmp' : os.tmpdir();
+const root = fs.mkdtempSync(path.join(base,'vi-'));
+const at = (...parts) => path.join(root,...parts);
+try {
+  for (const dir of ['profile/User','extensions','project/.vscode','extension','home']) {
+    fs.mkdirSync(at(dir), {recursive:true});
+  }
+  const installed = process.env.VICHAT_TEST_INSTALLED;
+  if (installed) fs.cpSync(installed,at('extension'),{recursive:true});
+  const manifest = installed ? JSON.parse(fs.readFileSync(at('extension/package.json'),'utf8')) : stage(variant,at('extension'));
+  if (!!manifest.enabledApiProposals !== insiders) throw Error('Unexpected API variant.');
+  const id = manifest.publisher + '.' + manifest.name;
+  const bin = at('codex');
+  fs.copyFileSync(path.join(__dirname,'../test/fixtures/server.cjs'),bin);
+  fs.chmodSync(bin,0o700);
+  const acp = at('fixture-acp');
+  fs.copyFileSync(path.join(__dirname,'../test/fixtures/acp.cjs'),acp);
+  fs.chmodSync(acp,0o700);
+  fs.writeFileSync(at('project','sample.js'),'const sample = 1;\n');
+  fs.writeFileSync(at('project/.vscode/settings.json'), JSON.stringify({
+    'vichat.defaultAccess':'full','vichat.inlineAccess':'full','vichat.confirmFullAccess':false
+  }));
+  fs.writeFileSync(at('profile/User/settings.json'), JSON.stringify({
+    'vichat.openOnStartup':false, 'vichat.codexPath':bin,
+    'vichat.antigravityPath':acp, 'vichat.cursorPath':acp,
+    'telemetry.telemetryLevel':'off','update.mode':'none','extensions.autoUpdate':false,
+    'workbench.startupEditor':'none','chat.disableAIFeatures':true,'git.enabled':false,'extensions.autoCheckUpdates':false
+  }));
+  const app = insiders ? 'Visual Studio Code - Insiders' : 'Visual Studio Code';
+  const mac = '/Applications/'+app+'.app/Contents/MacOS/'+(insiders?'Code - Insiders':'Code');
+  const executable = process.env.VICHAT_TEST_EXECUTABLE || (process.platform==='darwin' && fs.existsSync(mac) ? mac : '');
+  const direct = Boolean(executable);
+  const locale = process.env.VICHAT_TEST_ZH_PACK ? 'zh-cn' : 'en';
+  if (locale === 'zh-cn') fs.copyFileSync(process.env.VICHAT_TEST_ZH_PACK,at('profile','languagepacks.json'));
+  const args = [
+    '--locale='+locale, '--disable-gpu',
+    ...(process.platform==='linux'&&process.env.GITHUB_ACTIONS==='true'?['--no-sandbox','--disable-dev-shm-usage']:[]),
+    ...(direct?[]:['--wait']), '--verbose',
+    '--user-data-dir='+at('profile'),'--extensions-dir='+at('extensions'),
+    '--use-inmemory-secretstorage','--disable-extension=vscode.github-authentication',
+    '--disable-extension=vscode.microsoft-authentication','--disable-extension=vscode.github',
+    '--disable-extension=vscode.git','--disable-extension=github.copilot-chat',
+    '--disable-extensions','--disable-updates','--skip-welcome','--skip-release-notes',
+    '--disable-workspace-trust','--extensionDevelopmentPath='+at('extension'),
+    '--extensionTestsPath='+path.join(__dirname,restore?'../test/restore-host.cjs':'../test/host.cjs'),
+    ...(insiders ? ['--enable-proposed-api='+id] : []), at('project')
+  ];
+  // Only the GUI session, test fixtures and a disposable home reach the host.
+  const environment = Object.fromEntries([
+    'DISPLAY','XAUTHORITY','WAYLAND_DISPLAY','XDG_RUNTIME_DIR','DBUS_SESSION_BUS_ADDRESS',
+    'LANG','LC_ALL','TMPDIR','VICHAT_TEST_PAIR','GITHUB_ACTIONS'
+  ].filter(key=>process.env[key]).map(key=>[key,process.env[key]]));
+  Object.assign(environment,{
+    HOME:at('home'),USERPROFILE:at('home'),CODEX_HOME:at('home'),XDG_CONFIG_HOME:at('home'),
+    VICHAT_TEST_LOCALE:locale,VICHAT_RESTORE_FIXTURE:restore||'',
+    PATH:[root,path.dirname(process.execPath),'/usr/bin','/bin','/usr/sbin','/sbin'].join(path.delimiter)
+  });
+  const result = spawnSync(direct?executable:(insiders?'code-insiders':'code'), args, {
+    env:environment,
+    encoding:'utf8',maxBuffer:16*1024*1024,timeout:90000
+  });
+  if (result.error) throw result.error;
+  if (result.status !== 0 || !fs.existsSync(at('passed'))) {
+    const messages=(result.stdout+'\n'+result.stderr).split('\n').filter(line =>
+      /^Error:|Test failed|AssertionError|host.cjs:|EINVAL|Timed out waiting|Cannot find module/.test(line)
+    ).filter(line=>line.length<600).slice(-10);
+    throw Error('Extension host check failed.\n'+messages.join('\n')+'\nExit '+result.status);
+  }
+  console.log(fs.readFileSync(at('passed'),'utf8'));
+} finally {
+  fs.rmSync(root,{recursive:true,force:true});
+}

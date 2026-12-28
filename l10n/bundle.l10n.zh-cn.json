@@ -1,0 +1,18 @@
+{
+  "Allow once": "仅允许本次",
+  "Give {0} full access for this question?": "是否允许 {0} 在本次提问中使用完全访问权限？",
+  "Working directory: {0}\nThe agent can edit files outside this folder, run commands and use the network without further approval.": "工作目录：{0}\n智能体可以修改目录外的文件、执行命令或访问网络，无需逐项确认。",
+  "No saved answers for this file.": "当前文件没有已保存的问答。",
+  "Select saved answers to delete from {0}": "选择要从 {0} 删除的问答",
+  "Delete": "删除",
+  "Delete {0} local answers?": "删除选中的 {0} 条本地问答？",
+  "ViChat local tools": "ViChat 本机工具",
+  "Invalid executable path": "配置的路径不可用",
+  "Executable not found": "未找到可执行文件",
+  "Select a tool to configure its path. Login is not checked.": "选择工具可配置路径。此处不检查登录状态。",
+  "Ask a follow-up about this code": "针对这段代码追问",
+  "Answers for the current file": "当前文件问答",
+  "Enter opens an answer. Use the reply button to ask a follow-up.": "按回车查看回答，点击回复按钮追问。",
+  "No answer within {0} seconds. Adjust vichat.inlineTimeout if needed.": "等待 {0} 秒后仍未收到回答。可在 vichat.inlineTimeout 中调整超时时间。",
+  "Copy question": "复制问题"
+}

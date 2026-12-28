@@ -1,0 +1,6 @@
+{
+  "title": "Tracing a request",
+  "model": "Demo model",
+  "question": "Where does the project list come from?",
+  "answer": "The route in [routes.ts:18](/demo/atlas/src/routes.ts#L18) calls [listProjects](/demo/atlas/src/projects.ts#L42). The query only returns projects owned by the current user.\n\n```ts\nasync function listProjects(userId: string) {\n  return db.projects.findMany({\n    where: { ownerId: userId },\n    orderBy: { name: 'asc' }\n  })\n}\n```\n\n**To verify the filter**, open [projects.test.ts:27](/demo/atlas/test/projects.test.ts#L27). It checks that a second user sees an empty list."
+}

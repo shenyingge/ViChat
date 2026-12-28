@@ -1,0 +1,972 @@
+{
+  "name": "codex-keys",
+  "displayName": "ViChat",
+  "publisher": "localreview",
+  "version": "0.42.0",
+  "private": true,
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/shenyingge/ViChat.git"
+  },
+  "homepage": "https://github.com/shenyingge/ViChat#readme",
+  "bugs": {
+    "url": "https://github.com/shenyingge/ViChat/issues"
+  },
+  "l10n": "./l10n",
+  "scripts": {
+    "test": "node --test test/*.test.cjs",
+    "verify:source": "node scripts/check-source.cjs",
+    "docs:preview": "node test/ui/sidebar.cjs --preview",
+    "lint": "eslint .",
+    "check:all": "npm run verify:source && npm run lint && npm run test:ci && npm run test:mock:load && npm run test:coverage && npm run test:ui && npm run package:all && npm run verify:packages",
+    "test:ci": "node scripts/ci-test.cjs",
+    "test:coverage": "node scripts/ci-test.cjs --coverage",
+    "test:mock": "node scripts/ci-test.cjs --mock",
+    "test:mock:load": "node scripts/ci-test.cjs --mock --load",
+    "test:soak": "node scripts/soak.cjs",
+    "test:stress": "node scripts/ci-test.cjs --stress",
+    "test:ui": "node test/ui/sidebar.cjs",
+    "test:desktop": "node scripts/desktop.cjs",
+    "verify:packages": "node scripts/check-release.cjs",
+    "smoke:stable": "node scripts/smoke.cjs stable",
+    "smoke:insiders": "node scripts/smoke.cjs insiders",
+    "package:stable": "node scripts/package.cjs stable",
+    "package:insiders": "node scripts/package.cjs insiders",
+    "package:all": "npm run package:stable && npm run package:insiders"
+  },
+  "overrides": {
+    "@vscode/vsce": { "minimatch": "11.0.28" }
+  },
+  "devDependencies": {
+    "@vscode/test-electron": "3.1.0",
+    "@vscode/vsce": "4.1.1",
+    "eslint": "10.17.0",
+    "globals": "17.15.1",
+    "playwright": "1.66.1",
+    "yaml": "2.9.1"
+  },
+  "description": "%description%",
+  "engines": {
+    "vscode": "^1.120.0"
+  },
+  "main": "./main.js",
+  "extensionKind": [
+    "ui"
+  ],
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": "limited",
+      "description": "%workspaceTrust.description%"
+    },
+    "virtualWorkspaces": {
+      "supported": false
+    }
+  },
+  "contributes": {
+    "commands": [
+      {"command":"vichat.exportBackup","title":"%exportBackup%","enablement":"isWorkspaceTrusted"},
+      {"command":"vichat.importBackup","title":"%importBackup%","enablement":"isWorkspaceTrusted"},
+        {"command":"vichat.bind.ask","title":"%vichat.bind.ask.title%"},
+        {"command":"vichat.bind.fileHistory","title":"%vichat.bind.fileHistory.title%"},
+        {"command":"vichat.bind.focus","title":"%vichat.bind.focus.title%"},
+        {"command":"vichat.bind.select","title":"%vichat.bind.select.title%"},
+        {"command":"vichat.bind.chat","title":"%vichat.bind.chat.title%"},
+        {"command":"vichat.bind.menu","title":"%vichat.bind.menu.title%"},
+        {"command":"vichat.bind.send","title":"%vichat.bind.send.title%"},
+        {"command":"vichat.bind.next","title":"%vichat.bind.next.title%"},
+        {"command":"vichat.bind.previous","title":"%vichat.bind.previous.title%"},
+        {"command":"vichat.bind.find","title":"%vichat.bind.find.title%"},
+        {"command":"vichat.bind.open","title":"%vichat.bind.open.title%"},
+        {"command":"vichat.bind.back","title":"%vichat.bind.back.title%"},
+        {"command":"vichat.bind.follow","title":"%vichat.bind.follow.title%"},
+        {"command":"vichat.bind.first","title":"%vichat.bind.first.title%"},
+        {"command":"vichat.bind.last","title":"%vichat.bind.last.title%"},
+        {"command":"vichat.bind.recent","title":"%vichat.bind.recent.title%"},
+        {"command":"vichat.bind.history","title":"%vichat.bind.history.title%"},
+        {"command":"vichat.bind.projects","title":"%vichat.bind.projects.title%"},
+        {"command":"vichat.bind.agent","title":"%vichat.bind.agent.title%"},
+        {"command":"vichat.bind.input","title":"%vichat.bind.input.title%"},
+        {"command":"vichat.bind.source","title":"%vichat.bind.source.title%"},
+        {"command":"vichat.bind.definition","title":"%vichat.bind.definition.title%"},
+        {"command":"vichat.bind.down","title":"%vichat.bind.down.title%"},
+        {"command":"vichat.bind.up","title":"%vichat.bind.up.title%"},
+        {"command":"vichat.bind.pageDown","title":"%vichat.bind.pageDown.title%"},
+        {"command":"vichat.bind.pageUp","title":"%vichat.bind.pageUp.title%"},
+        {"command":"vichat.bind.bottom","title":"%vichat.bind.bottom.title%"},
+        {"command":"vichat.bind.hints","title":"%vichat.bind.hints.title%"},
+      {"command":"vichat.checkTools","title":"%checkTools%"},
+      {"command":"vichat.deleteCodeHistory","title":"%deleteHistory%","enablement":"isWorkspaceTrusted && resourceScheme == file"},
+      {"command":"vichat.codeHistory","title":"%vichat.codeHistory.title%","enablement":"isWorkspaceTrusted && resourceScheme == file"},
+      {"command": "vichat.inline.access", "title": "%vichat.inline.access.title%"},
+      {"command": "vichat.inline.access.read", "title": "%vichat.inline.access.read.title%"},
+      {"command": "vichat.inline.access.full", "title": "%vichat.inline.access.full.title%"},
+      {"command": "vichat.inline.speed", "title": "%vichat.inline.speed.title%"},
+      {"command": "vichat.inline.speed.priority", "title": "%vichat.inline.speed.priority.title%"},
+      {"command": "vichat.inline.speed.default", "title": "%vichat.inline.speed.default.title%"},
+      {"command": "vichat.inline.effort", "title": "%vichat.inline.effort.title%"},
+      {"command": "vichat.inline.effort.none", "title": "%vichat.inline.effort.none.title%"},
+      {"command": "vichat.inline.effort.minimal", "title": "%vichat.inline.effort.minimal.title%"},
+      {"command": "vichat.inline.effort.low", "title": "%vichat.inline.effort.low.title%"},
+      {"command": "vichat.inline.effort.medium", "title": "%vichat.inline.effort.medium.title%"},
+      {"command": "vichat.inline.effort.high", "title": "%vichat.inline.effort.high.title%"},
+      {"command": "vichat.inline.effort.xhigh", "title": "%vichat.inline.effort.xhigh.title%"},
+      {"command": "vichat.inline.effort.max", "title": "%vichat.inline.effort.max.title%"},
+      {"command": "vichat.inline.effort.ultra", "title": "%vichat.inline.effort.ultra.title%"},
+      {"command": "vichat.inline.model", "title": "%vichat.inline.model.title%"},
+      {"command": "vichat.inline.provider", "title": "%vichat.inline.provider.title%"},
+      {"command": "vichat.inline.provider.codex", "title": "Codex"},
+      {"command": "vichat.inline.provider.cursor", "title": "Cursor"},
+      {"command": "vichat.inline.provider.antigravity", "title": "AG"},
+      {"command": "vichat.inline.options", "title": "%vichat.inline.options.title%"},
+      {
+        "command": "vichat.askSubmit",
+        "title": "%vichat.askSubmit.title%"
+      },
+      {
+        "command": "vichat.askDismiss",
+        "title": "%vichat.askDismiss.title%"
+      },
+      {
+        "command": "vichat.explain",
+        "title": "%vichat.explain.title%",
+        "enablement": "isWorkspaceTrusted && editorTextFocus"
+      },
+      {
+        "command": "codexKeys.focus",
+        "title": "%codexKeys.focus.title%",
+        "icon": "media/vichat.svg",
+        "enablement": "isWorkspaceTrusted"
+      },
+      {
+        "command": "codexKeys.select",
+        "title": "%codexKeys.select.title%",
+        "enablement": "isWorkspaceTrusted"
+      },
+      {
+        "command": "codexKeys.new",
+        "title": "%codexKeys.new.title%",
+        "enablement": "isWorkspaceTrusted"
+      },
+      {
+        "command": "codexKeys.add",
+        "title": "%codexKeys.add.title%",
+        "enablement": "isWorkspaceTrusted"
+      },
+      {
+        "command": "vichat.reader.open",
+        "title": "%vichat.reader.open.title%",
+        "icon": "$(open-preview)"
+      },
+      {
+        "command": "vichat.reader.clipboard",
+        "title": "%vichat.reader.clipboard.title%"
+      },
+      {
+        "command": "vichat.reader.diffMotion",
+        "title": "%vichat.reader.diffMotion.title%"
+      },
+      {
+        "command": "vichat.reader.settleDiff",
+        "title": "%vichat.reader.settleDiff.title%"
+      },
+      {
+        "command": "vichat.reader.commitBrowse",
+        "title": "%vichat.reader.commitBrowse.title%"
+      },
+      {
+        "command": "codexKeys.shortcutSettings",
+        "title": "%codexKeys.shortcutSettings.title%",
+        "enablement": "isWorkspaceTrusted"
+      }
+    ],
+    "menus": {
+      "editor/title": [
+        {
+          "command": "codexKeys.focus",
+          "when": "resourceScheme == file",
+          "group": "navigation@7"
+        },
+        {
+          "command": "vichat.reader.open",
+          "when": "resourceLangId == html",
+          "group": "navigation@8"
+        }
+      ],
+      "editor/context": [
+        {"command":"vichat.codeHistory","when":"isWorkspaceTrusted && resourceScheme == file","group":"navigation@89"},
+        {
+          "command": "vichat.explain",
+          "when": "isWorkspaceTrusted && editorHasSelection",
+          "group": "navigation@89"
+        },
+        {
+          "command": "codexKeys.add",
+          "when": "resourceScheme == file",
+          "group": "navigation@90"
+        }
+      ],
+      "comments/commentThread/context": [
+        {
+          "command": "vichat.askSubmit",
+          "group": "inline@1",
+          "when": "commentController == vichat.ask"
+        },
+        {"command": "vichat.inline.access", "group": "inline@2", "when": "commentController == vichat.ask && !(commentThread =~ /:access-/)"},
+        {"command": "vichat.inline.access.read", "group": "inline@2", "when": "commentController == vichat.ask && commentThread =~ /:access-read:/"},
+        {"command": "vichat.inline.access.full", "group": "inline@2", "when": "commentController == vichat.ask && commentThread =~ /:access-full:/"},
+        {"command": "vichat.inline.speed", "group": "inline@3", "when": "commentController == vichat.ask && !(commentThread =~ /:speed-/)"},
+        {"command": "vichat.inline.speed.priority", "group": "inline@3", "when": "commentController == vichat.ask && commentThread =~ /:speed-priority:/"},
+        {"command": "vichat.inline.speed.default", "group": "inline@3", "when": "commentController == vichat.ask && commentThread =~ /:speed-default:/"},
+        {"command": "vichat.inline.effort", "group": "inline@4", "when": "commentController == vichat.ask && !(commentThread =~ /:effort-/)"},
+        {"command": "vichat.inline.effort.none", "group": "inline@4", "when": "commentController == vichat.ask && commentThread =~ /:effort-none:/"},
+        {"command": "vichat.inline.effort.minimal", "group": "inline@4", "when": "commentController == vichat.ask && commentThread =~ /:effort-minimal:/"},
+        {"command": "vichat.inline.effort.low", "group": "inline@4", "when": "commentController == vichat.ask && commentThread =~ /:effort-low:/"},
+        {"command": "vichat.inline.effort.medium", "group": "inline@4", "when": "commentController == vichat.ask && commentThread =~ /:effort-medium:/"},
+        {"command": "vichat.inline.effort.high", "group": "inline@4", "when": "commentController == vichat.ask && commentThread =~ /:effort-high:/"},
+        {"command": "vichat.inline.effort.xhigh", "group": "inline@4", "when": "commentController == vichat.ask && commentThread =~ /:effort-xhigh:/"},
+        {"command": "vichat.inline.effort.max", "group": "inline@4", "when": "commentController == vichat.ask && commentThread =~ /:effort-max:/"},
+        {"command": "vichat.inline.effort.ultra", "group": "inline@4", "when": "commentController == vichat.ask && commentThread =~ /:effort-ultra:/"},
+        {"command": "vichat.inline.model", "group": "inline@5", "when": "commentController == vichat.ask"},
+        {"command": "vichat.inline.provider", "group": "inline@6", "when": "commentController == vichat.ask && !(commentThread =~ /:provider-/)"},
+        {"command": "vichat.inline.provider.codex", "group": "inline@6", "when": "commentController == vichat.ask && commentThread =~ /:provider-codex:/"},
+        {"command": "vichat.inline.provider.cursor", "group": "inline@6", "when": "commentController == vichat.ask && commentThread =~ /:provider-cursor:/"},
+        {"command": "vichat.inline.provider.antigravity", "group": "inline@6", "when": "commentController == vichat.ask && commentThread =~ /:provider-antigravity:/"}
+      ],
+      "commandPalette": [
+        {"command":"vichat.bind.ask","when":"false"},
+        {"command":"vichat.bind.fileHistory","when":"false"},
+        {"command":"vichat.bind.focus","when":"false"},
+        {"command":"vichat.bind.select","when":"false"},
+        {"command":"vichat.bind.chat","when":"false"},
+        {"command":"vichat.bind.menu","when":"false"},
+        {"command":"vichat.bind.send","when":"false"},
+        {"command":"vichat.bind.next","when":"false"},
+        {"command":"vichat.bind.previous","when":"false"},
+        {"command":"vichat.bind.find","when":"false"},
+        {"command":"vichat.bind.open","when":"false"},
+        {"command":"vichat.bind.back","when":"false"},
+        {"command":"vichat.bind.follow","when":"false"},
+        {"command":"vichat.bind.first","when":"false"},
+        {"command":"vichat.bind.last","when":"false"},
+        {"command":"vichat.bind.recent","when":"false"},
+        {"command":"vichat.bind.history","when":"false"},
+        {"command":"vichat.bind.projects","when":"false"},
+        {"command":"vichat.bind.agent","when":"false"},
+        {"command":"vichat.bind.input","when":"false"},
+        {"command":"vichat.bind.source","when":"false"},
+        {"command":"vichat.bind.definition","when":"false"},
+        {"command":"vichat.bind.down","when":"false"},
+        {"command":"vichat.bind.up","when":"false"},
+        {"command":"vichat.bind.pageDown","when":"false"},
+        {"command":"vichat.bind.pageUp","when":"false"},
+        {"command":"vichat.bind.bottom","when":"false"},
+        {"command":"vichat.bind.hints","when":"false"},
+        {"command": "vichat.inline.access", "when": "false"},
+        {"command": "vichat.inline.access.read", "when": "false"},
+        {"command": "vichat.inline.access.full", "when": "false"},
+        {"command": "vichat.inline.speed", "when": "false"},
+        {"command": "vichat.inline.speed.priority", "when": "false"},
+        {"command": "vichat.inline.speed.default", "when": "false"},
+        {"command": "vichat.inline.effort", "when": "false"},
+        {"command": "vichat.inline.effort.none", "when": "false"},
+        {"command": "vichat.inline.effort.minimal", "when": "false"},
+        {"command": "vichat.inline.effort.low", "when": "false"},
+        {"command": "vichat.inline.effort.medium", "when": "false"},
+        {"command": "vichat.inline.effort.high", "when": "false"},
+        {"command": "vichat.inline.effort.xhigh", "when": "false"},
+        {"command": "vichat.inline.effort.max", "when": "false"},
+        {"command": "vichat.inline.effort.ultra", "when": "false"},
+        {"command": "vichat.inline.model", "when": "false"},
+        {"command": "vichat.inline.provider", "when": "false"},
+        {"command": "vichat.inline.provider.codex", "when": "false"},
+        {"command": "vichat.inline.provider.cursor", "when": "false"},
+        {"command": "vichat.inline.provider.antigravity", "when": "false"},
+        {"command": "vichat.inline.options", "when": "false"},
+        { "command": "vichat.askSubmit", "when": "false" },
+        { "command": "vichat.askDismiss", "when": "false" },
+        {
+          "command": "vichat.reader.diffMotion",
+          "when": "false"
+        },
+        {
+          "command": "vichat.reader.settleDiff",
+          "when": "false"
+        },
+        {
+          "command": "vichat.reader.commitBrowse",
+          "when": "false"
+        }
+      ],
+      "view/title": [
+        {
+          "command": "vichat.reader.open",
+          "when": "view == vichat.chat",
+          "group": "reading@1"
+        },
+        {
+          "command": "vichat.reader.clipboard",
+          "when": "view == vichat.chat",
+          "group": "reading@2"
+        },
+        {
+          "command": "codexKeys.shortcutSettings",
+          "when": "view == vichat.chat",
+          "group": "settings@1"
+        }
+      ]
+    },
+    "viewsContainers": {
+      "secondarySidebar": [
+        {
+          "id": "vichat",
+          "title": "ViChat",
+          "icon": "media/vichat.svg"
+        }
+      ]
+    },
+    "views": {
+      "vichat": [
+        {
+          "id": "vichat.chat",
+          "name": "ViChat",
+          "type": "webview",
+          "icon": "media/vichat.svg",
+          "contextualTitle": "ViChat",
+          "when": "isWorkspaceTrusted"
+        }
+      ]
+    },
+    "keybindings": [
+        {"key":"a q","command":"vichat.bind.ask","when":"vichat.keyScope == editor"},
+        {"key":"a h","command":"vichat.bind.fileHistory","when":"vichat.keyScope == editor"},
+        {"key":"a a","command":"vichat.bind.focus","when":"vichat.keyScope == editor"},
+        {"key":"a s","command":"vichat.bind.select","when":"vichat.keyScope == editor"},
+        {"key":"a c","command":"vichat.bind.chat","when":"vichat.keyScope == editor"},
+        {"key":"alt+m","command":"vichat.bind.menu","when":"vichat.keyScope == inline"},
+        {"key":"enter","command":"vichat.bind.send","when":"vichat.keyScope == inline"},
+        {"key":"j","command":"vichat.bind.next","when":"vichat.keyScope == file"},
+        {"key":"k","command":"vichat.bind.previous","when":"vichat.keyScope == file"},
+        {"key":"/","command":"vichat.bind.find","when":"vichat.keyScope == file"},
+        {"key":"enter","command":"vichat.bind.open","when":"vichat.keyScope == file"},
+        {"key":"h","command":"vichat.bind.back","when":"vichat.keyScope == file"},
+        {"key":"i","command":"vichat.bind.follow","when":"vichat.keyScope == file"},
+        {"key":"g","command":"vichat.bind.first","when":"vichat.keyScope == file"},
+        {"key":"shift+g","command":"vichat.bind.last","when":"vichat.keyScope == file"},
+        {"key":"space space","command":"vichat.bind.recent","when":"vichat.keyScope == keys"},
+        {"key":"space h","command":"vichat.bind.history","when":"vichat.keyScope == keys"},
+        {"key":"space p","command":"vichat.bind.projects","when":"vichat.keyScope == keys"},
+        {"key":"a","command":"vichat.bind.agent","when":"vichat.keyScope == keys"},
+        {"key":"i","command":"vichat.bind.input","when":"vichat.keyScope == keys"},
+        {"key":"g f","command":"vichat.bind.source","when":"vichat.keyScope == keys"},
+        {"key":"g d","command":"vichat.bind.definition","when":"vichat.keyScope == keys"},
+        {"key":"j","command":"vichat.bind.down","when":"vichat.keyScope == keys"},
+        {"key":"k","command":"vichat.bind.up","when":"vichat.keyScope == keys"},
+        {"key":"d","command":"vichat.bind.pageDown","when":"vichat.keyScope == keys"},
+        {"key":"u","command":"vichat.bind.pageUp","when":"vichat.keyScope == keys"},
+        {"key":"shift+g","command":"vichat.bind.bottom","when":"vichat.keyScope == keys"},
+        {"key":"f","command":"vichat.bind.hints","when":"vichat.keyScope == keys"},
+      {"key": "alt+m", "command": "vichat.inline.options", "when": "commentEditorFocused && commentController == vichat.ask && !inQuickOpen && !isComposing"},
+      {
+        "key": "ctrl+shift+a",
+        "command": "vichat.explain",
+        "when": "isWorkspaceTrusted && editorTextFocus && !commentEditorFocused && !inQuickOpen && !renameInputVisible"
+      },
+      {
+        "key": "enter",
+        "command": "editor.action.submitComment",
+        "when": "commentEditorFocused && commentController == vichat.ask && !suggestWidgetVisible && !isComposing"
+      },
+      {
+        "key": "escape",
+        "command": "vichat.askDismiss",
+        "when": "commentEditorFocused && commentController == vichat.ask && !suggestWidgetVisible && !isComposing"
+      },
+      {
+        "command": "editor.action.scrollDownHover",
+        "key": "j",
+        "when": "editorHoverFocused && vichat.explanation"
+      },
+      {
+        "command": "editor.action.scrollUpHover",
+        "key": "k",
+        "when": "editorHoverFocused && vichat.explanation"
+      },
+      {
+        "command": "codexKeys.new",
+        "key": "ctrl+n",
+        "mac": "cmd+n",
+        "when": "focusedView == vichat.chat && !inQuickOpen"
+      },
+      {
+        "command": "vichat.reader.open",
+        "key": "ctrl+shift+v",
+        "mac": "cmd+shift+v",
+        "when": "editorTextFocus && editorLangId == html && !inQuickOpen && !suggestWidgetVisible"
+      },
+      {
+        "key": "j",
+        "command": "vichat.reader.diffMotion",
+        "args": {
+          "key": "j",
+          "left": false
+        },
+        "when": "activeEditor == multiDiffEditor && editorTextFocus && neovim.mode == normal && multiDiffEditorFileListEnabled && !commentEditorFocused && !inQuickOpen && !findWidgetVisible && !suggestWidgetVisible && !renameInputVisible && !isInDiffLeftEditor && (diffEditorOriginalUri =~ /^githubcommit:/ || diffEditorModifiedUri =~ /^githubcommit:/)"
+      },
+      {
+        "key": "j",
+        "command": "vichat.reader.diffMotion",
+        "args": {
+          "key": "j",
+          "left": true
+        },
+        "when": "activeEditor == multiDiffEditor && editorTextFocus && neovim.mode == normal && multiDiffEditorFileListEnabled && !commentEditorFocused && !inQuickOpen && !findWidgetVisible && !suggestWidgetVisible && !renameInputVisible && isInDiffLeftEditor && (diffEditorOriginalUri =~ /^githubcommit:/ || diffEditorModifiedUri =~ /^githubcommit:/)"
+      },
+      {
+        "key": "k",
+        "command": "vichat.reader.diffMotion",
+        "args": {
+          "key": "k",
+          "left": false
+        },
+        "when": "activeEditor == multiDiffEditor && editorTextFocus && neovim.mode == normal && multiDiffEditorFileListEnabled && !commentEditorFocused && !inQuickOpen && !findWidgetVisible && !suggestWidgetVisible && !renameInputVisible && !isInDiffLeftEditor && (diffEditorOriginalUri =~ /^githubcommit:/ || diffEditorModifiedUri =~ /^githubcommit:/)"
+      },
+      {
+        "key": "k",
+        "command": "vichat.reader.diffMotion",
+        "args": {
+          "key": "k",
+          "left": true
+        },
+        "when": "activeEditor == multiDiffEditor && editorTextFocus && neovim.mode == normal && multiDiffEditorFileListEnabled && !commentEditorFocused && !inQuickOpen && !findWidgetVisible && !suggestWidgetVisible && !renameInputVisible && isInDiffLeftEditor && (diffEditorOriginalUri =~ /^githubcommit:/ || diffEditorModifiedUri =~ /^githubcommit:/)"
+      },
+      {
+        "key": "down",
+        "command": "vichat.reader.diffMotion",
+        "args": {
+          "key": "<Down>",
+          "left": false
+        },
+        "when": "activeEditor == multiDiffEditor && editorTextFocus && neovim.mode == normal && multiDiffEditorFileListEnabled && !commentEditorFocused && !inQuickOpen && !findWidgetVisible && !suggestWidgetVisible && !renameInputVisible && !isInDiffLeftEditor && (diffEditorOriginalUri =~ /^githubcommit:/ || diffEditorModifiedUri =~ /^githubcommit:/)"
+      },
+      {
+        "key": "down",
+        "command": "vichat.reader.diffMotion",
+        "args": {
+          "key": "<Down>",
+          "left": true
+        },
+        "when": "activeEditor == multiDiffEditor && editorTextFocus && neovim.mode == normal && multiDiffEditorFileListEnabled && !commentEditorFocused && !inQuickOpen && !findWidgetVisible && !suggestWidgetVisible && !renameInputVisible && isInDiffLeftEditor && (diffEditorOriginalUri =~ /^githubcommit:/ || diffEditorModifiedUri =~ /^githubcommit:/)"
+      },
+      {
+        "key": "up",
+        "command": "vichat.reader.diffMotion",
+        "args": {
+          "key": "<Up>",
+          "left": false
+        },
+        "when": "activeEditor == multiDiffEditor && editorTextFocus && neovim.mode == normal && multiDiffEditorFileListEnabled && !commentEditorFocused && !inQuickOpen && !findWidgetVisible && !suggestWidgetVisible && !renameInputVisible && !isInDiffLeftEditor && (diffEditorOriginalUri =~ /^githubcommit:/ || diffEditorModifiedUri =~ /^githubcommit:/)"
+      },
+      {
+        "key": "up",
+        "command": "vichat.reader.diffMotion",
+        "args": {
+          "key": "<Up>",
+          "left": true
+        },
+        "when": "activeEditor == multiDiffEditor && editorTextFocus && neovim.mode == normal && multiDiffEditorFileListEnabled && !commentEditorFocused && !inQuickOpen && !findWidgetVisible && !suggestWidgetVisible && !renameInputVisible && isInDiffLeftEditor && (diffEditorOriginalUri =~ /^githubcommit:/ || diffEditorModifiedUri =~ /^githubcommit:/)"
+      },
+      {
+        "key": "ctrl+w h",
+        "command": "workbench.action.focusActiveEditorGroup",
+        "when": "(focusedView == vichat.chat || (auxiliaryBarFocus && activeAuxiliary == 'workbench.view.extension.vichat' && vichat.visible)) && !inQuickOpen && !findWidgetVisible"
+      },
+      {
+        "key": "ctrl+w ctrl+h",
+        "command": "workbench.action.focusActiveEditorGroup",
+        "when": "(focusedView == vichat.chat || (auxiliaryBarFocus && activeAuxiliary == 'workbench.view.extension.vichat' && vichat.visible)) && !inQuickOpen && !findWidgetVisible"
+      },
+      {
+        "key": "ctrl+w p",
+        "command": "workbench.action.focusActiveEditorGroup",
+        "when": "(focusedView == vichat.chat || (auxiliaryBarFocus && activeAuxiliary == 'workbench.view.extension.vichat' && vichat.visible)) && !inQuickOpen && !findWidgetVisible"
+      },
+      {
+        "key": "ctrl+w ctrl+p",
+        "command": "workbench.action.focusActiveEditorGroup",
+        "when": "(focusedView == vichat.chat || (auxiliaryBarFocus && activeAuxiliary == 'workbench.view.extension.vichat' && vichat.visible)) && !inQuickOpen && !findWidgetVisible"
+      },
+      {
+        "key": "ctrl+w w",
+        "command": "workbench.action.focusActiveEditorGroup",
+        "when": "(focusedView == vichat.chat || (auxiliaryBarFocus && activeAuxiliary == 'workbench.view.extension.vichat' && vichat.visible)) && !inQuickOpen && !findWidgetVisible"
+      },
+      {
+        "key": "ctrl+w ctrl+w",
+        "command": "workbench.action.focusActiveEditorGroup",
+        "when": "(focusedView == vichat.chat || (auxiliaryBarFocus && activeAuxiliary == 'workbench.view.extension.vichat' && vichat.visible)) && !inQuickOpen && !findWidgetVisible"
+      },
+      {
+        "key": "ctrl+w l",
+        "command": "codexKeys.focus",
+        "when": "editorTextFocus && isWorkspaceTrusted && !inQuickOpen && !suggestWidgetVisible && !findWidgetVisible && !renameInputVisible && !commentEditorFocused && !inSnippetMode && (!neovim.mode || neovim.mode == normal) && (!vim.active || vim.mode == Normal) && (isMac || vichat.visible) && (activeEditorGroupLast || !multipleEditorGroups)"
+      },
+      {
+        "key": "ctrl+w l",
+        "command": "workbench.action.focusRightGroup",
+        "when": "editorTextFocus && isWorkspaceTrusted && !inQuickOpen && !suggestWidgetVisible && !findWidgetVisible && !renameInputVisible && !commentEditorFocused && !inSnippetMode && (!neovim.mode || neovim.mode == normal) && (!vim.active || vim.mode == Normal) && (isMac || vichat.visible) && multipleEditorGroups && !activeEditorGroupLast && !neovim.mode"
+      },
+      {
+        "key": "ctrl+w ctrl+l",
+        "command": "codexKeys.focus",
+        "when": "editorTextFocus && isWorkspaceTrusted && !inQuickOpen && !suggestWidgetVisible && !findWidgetVisible && !renameInputVisible && !commentEditorFocused && !inSnippetMode && (!neovim.mode || neovim.mode == normal) && (!vim.active || vim.mode == Normal) && (isMac || vichat.visible) && (activeEditorGroupLast || !multipleEditorGroups)"
+      },
+      {
+        "key": "ctrl+w ctrl+l",
+        "command": "workbench.action.focusRightGroup",
+        "when": "editorTextFocus && isWorkspaceTrusted && !inQuickOpen && !suggestWidgetVisible && !findWidgetVisible && !renameInputVisible && !commentEditorFocused && !inSnippetMode && (!neovim.mode || neovim.mode == normal) && (!vim.active || vim.mode == Normal) && (isMac || vichat.visible) && multipleEditorGroups && !activeEditorGroupLast && !neovim.mode"
+      },
+      {
+        "key": "ctrl+w p",
+        "command": "codexKeys.focus",
+        "when": "editorTextFocus && isWorkspaceTrusted && !inQuickOpen && !suggestWidgetVisible && !findWidgetVisible && !renameInputVisible && !commentEditorFocused && !inSnippetMode && (!neovim.mode || neovim.mode == normal) && (!vim.active || vim.mode == Normal) && (isMac || vichat.visible) && vichat.visible"
+      },
+      {
+        "key": "ctrl+w h",
+        "command": "workbench.action.focusLeftGroup",
+        "when": "editorTextFocus && isWorkspaceTrusted && !inQuickOpen && !suggestWidgetVisible && !findWidgetVisible && !renameInputVisible && !commentEditorFocused && !inSnippetMode && (!neovim.mode || neovim.mode == normal) && (!vim.active || vim.mode == Normal) && (isMac || vichat.visible) && multipleEditorGroups && !neovim.mode"
+      },
+      {
+        "key": "ctrl+w h",
+        "command": "workbench.action.navigateLeft",
+        "when": "(activeCustomEditorId == 'vscode.markdown.preview.editor' || activeWebviewPanelId == 'markdown.preview' || activeWebviewPanelId == 'vichat.reader.panel') && !focusedView && !editorTextFocus && !inputFocus && !inQuickOpen && !terminalFocus && !findWidgetVisible && editorAreaFocus && !auxiliaryBarFocus"
+      },
+      {
+        "key": "ctrl+w ctrl+h",
+        "command": "workbench.action.navigateLeft",
+        "when": "(activeCustomEditorId == 'vscode.markdown.preview.editor' || activeWebviewPanelId == 'markdown.preview' || activeWebviewPanelId == 'vichat.reader.panel') && !focusedView && !editorTextFocus && !inputFocus && !inQuickOpen && !terminalFocus && !findWidgetVisible && editorAreaFocus && !auxiliaryBarFocus"
+      },
+      {
+        "key": "ctrl+w left",
+        "command": "workbench.action.navigateLeft",
+        "when": "(activeCustomEditorId == 'vscode.markdown.preview.editor' || activeWebviewPanelId == 'markdown.preview' || activeWebviewPanelId == 'vichat.reader.panel') && !focusedView && !editorTextFocus && !inputFocus && !inQuickOpen && !terminalFocus && !findWidgetVisible && editorAreaFocus && !auxiliaryBarFocus"
+      },
+      {
+        "key": "ctrl+w j",
+        "command": "workbench.action.navigateDown",
+        "when": "(activeCustomEditorId == 'vscode.markdown.preview.editor' || activeWebviewPanelId == 'markdown.preview' || activeWebviewPanelId == 'vichat.reader.panel') && !focusedView && !editorTextFocus && !inputFocus && !inQuickOpen && !terminalFocus && !findWidgetVisible && editorAreaFocus && !auxiliaryBarFocus"
+      },
+      {
+        "key": "ctrl+w ctrl+j",
+        "command": "workbench.action.navigateDown",
+        "when": "(activeCustomEditorId == 'vscode.markdown.preview.editor' || activeWebviewPanelId == 'markdown.preview' || activeWebviewPanelId == 'vichat.reader.panel') && !focusedView && !editorTextFocus && !inputFocus && !inQuickOpen && !terminalFocus && !findWidgetVisible && editorAreaFocus && !auxiliaryBarFocus"
+      },
+      {
+        "key": "ctrl+w down",
+        "command": "workbench.action.navigateDown",
+        "when": "(activeCustomEditorId == 'vscode.markdown.preview.editor' || activeWebviewPanelId == 'markdown.preview' || activeWebviewPanelId == 'vichat.reader.panel') && !focusedView && !editorTextFocus && !inputFocus && !inQuickOpen && !terminalFocus && !findWidgetVisible && editorAreaFocus && !auxiliaryBarFocus"
+      },
+      {
+        "key": "ctrl+w k",
+        "command": "workbench.action.navigateUp",
+        "when": "(activeCustomEditorId == 'vscode.markdown.preview.editor' || activeWebviewPanelId == 'markdown.preview' || activeWebviewPanelId == 'vichat.reader.panel') && !focusedView && !editorTextFocus && !inputFocus && !inQuickOpen && !terminalFocus && !findWidgetVisible && editorAreaFocus && !auxiliaryBarFocus"
+      },
+      {
+        "key": "ctrl+w ctrl+k",
+        "command": "workbench.action.navigateUp",
+        "when": "(activeCustomEditorId == 'vscode.markdown.preview.editor' || activeWebviewPanelId == 'markdown.preview' || activeWebviewPanelId == 'vichat.reader.panel') && !focusedView && !editorTextFocus && !inputFocus && !inQuickOpen && !terminalFocus && !findWidgetVisible && editorAreaFocus && !auxiliaryBarFocus"
+      },
+      {
+        "key": "ctrl+w up",
+        "command": "workbench.action.navigateUp",
+        "when": "(activeCustomEditorId == 'vscode.markdown.preview.editor' || activeWebviewPanelId == 'markdown.preview' || activeWebviewPanelId == 'vichat.reader.panel') && !focusedView && !editorTextFocus && !inputFocus && !inQuickOpen && !terminalFocus && !findWidgetVisible && editorAreaFocus && !auxiliaryBarFocus"
+      },
+      {
+        "key": "ctrl+w l",
+        "command": "workbench.action.navigateRight",
+        "when": "(activeCustomEditorId == 'vscode.markdown.preview.editor' || activeWebviewPanelId == 'markdown.preview' || activeWebviewPanelId == 'vichat.reader.panel') && !focusedView && !editorTextFocus && !inputFocus && !inQuickOpen && !terminalFocus && !findWidgetVisible && editorAreaFocus && !auxiliaryBarFocus && multipleEditorGroups && !activeEditorGroupLast"
+      },
+      {
+        "key": "ctrl+w l",
+        "command": "codexKeys.focus",
+        "when": "(activeCustomEditorId == 'vscode.markdown.preview.editor' || activeWebviewPanelId == 'markdown.preview' || activeWebviewPanelId == 'vichat.reader.panel') && !focusedView && !editorTextFocus && !inputFocus && !inQuickOpen && !terminalFocus && !findWidgetVisible && editorAreaFocus && !auxiliaryBarFocus && isWorkspaceTrusted && (activeEditorGroupLast || !multipleEditorGroups)"
+      },
+      {
+        "key": "ctrl+w ctrl+l",
+        "command": "workbench.action.navigateRight",
+        "when": "(activeCustomEditorId == 'vscode.markdown.preview.editor' || activeWebviewPanelId == 'markdown.preview' || activeWebviewPanelId == 'vichat.reader.panel') && !focusedView && !editorTextFocus && !inputFocus && !inQuickOpen && !terminalFocus && !findWidgetVisible && editorAreaFocus && !auxiliaryBarFocus && multipleEditorGroups && !activeEditorGroupLast"
+      },
+      {
+        "key": "ctrl+w ctrl+l",
+        "command": "codexKeys.focus",
+        "when": "(activeCustomEditorId == 'vscode.markdown.preview.editor' || activeWebviewPanelId == 'markdown.preview' || activeWebviewPanelId == 'vichat.reader.panel') && !focusedView && !editorTextFocus && !inputFocus && !inQuickOpen && !terminalFocus && !findWidgetVisible && editorAreaFocus && !auxiliaryBarFocus && isWorkspaceTrusted && (activeEditorGroupLast || !multipleEditorGroups)"
+      },
+      {
+        "key": "ctrl+w right",
+        "command": "workbench.action.navigateRight",
+        "when": "(activeCustomEditorId == 'vscode.markdown.preview.editor' || activeWebviewPanelId == 'markdown.preview' || activeWebviewPanelId == 'vichat.reader.panel') && !focusedView && !editorTextFocus && !inputFocus && !inQuickOpen && !terminalFocus && !findWidgetVisible && editorAreaFocus && !auxiliaryBarFocus && multipleEditorGroups && !activeEditorGroupLast"
+      },
+      {
+        "key": "ctrl+w right",
+        "command": "codexKeys.focus",
+        "when": "(activeCustomEditorId == 'vscode.markdown.preview.editor' || activeWebviewPanelId == 'markdown.preview' || activeWebviewPanelId == 'vichat.reader.panel') && !focusedView && !editorTextFocus && !inputFocus && !inQuickOpen && !terminalFocus && !findWidgetVisible && editorAreaFocus && !auxiliaryBarFocus && isWorkspaceTrusted && (activeEditorGroupLast || !multipleEditorGroups)"
+      },
+      {
+        "key": "ctrl+w w",
+        "command": "workbench.action.focusNextGroup",
+        "when": "(activeCustomEditorId == 'vscode.markdown.preview.editor' || activeWebviewPanelId == 'markdown.preview' || activeWebviewPanelId == 'vichat.reader.panel') && !focusedView && !editorTextFocus && !inputFocus && !inQuickOpen && !terminalFocus && !findWidgetVisible && editorAreaFocus && !auxiliaryBarFocus && multipleEditorGroups"
+      },
+      {
+        "key": "ctrl+w w",
+        "command": "codexKeys.focus",
+        "when": "(activeCustomEditorId == 'vscode.markdown.preview.editor' || activeWebviewPanelId == 'markdown.preview' || activeWebviewPanelId == 'vichat.reader.panel') && !focusedView && !editorTextFocus && !inputFocus && !inQuickOpen && !terminalFocus && !findWidgetVisible && editorAreaFocus && !auxiliaryBarFocus && isWorkspaceTrusted && !multipleEditorGroups"
+      },
+      {
+        "key": "ctrl+w ctrl+w",
+        "command": "workbench.action.focusNextGroup",
+        "when": "(activeCustomEditorId == 'vscode.markdown.preview.editor' || activeWebviewPanelId == 'markdown.preview' || activeWebviewPanelId == 'vichat.reader.panel') && !focusedView && !editorTextFocus && !inputFocus && !inQuickOpen && !terminalFocus && !findWidgetVisible && editorAreaFocus && !auxiliaryBarFocus && multipleEditorGroups"
+      },
+      {
+        "key": "ctrl+w ctrl+w",
+        "command": "codexKeys.focus",
+        "when": "(activeCustomEditorId == 'vscode.markdown.preview.editor' || activeWebviewPanelId == 'markdown.preview' || activeWebviewPanelId == 'vichat.reader.panel') && !focusedView && !editorTextFocus && !inputFocus && !inQuickOpen && !terminalFocus && !findWidgetVisible && editorAreaFocus && !auxiliaryBarFocus && isWorkspaceTrusted && !multipleEditorGroups"
+      },
+      {
+        "key": "ctrl+w p",
+        "command": "workbench.action.focusPreviousGroup",
+        "when": "(activeCustomEditorId == 'vscode.markdown.preview.editor' || activeWebviewPanelId == 'markdown.preview' || activeWebviewPanelId == 'vichat.reader.panel') && !focusedView && !editorTextFocus && !inputFocus && !inQuickOpen && !terminalFocus && !findWidgetVisible && editorAreaFocus && !auxiliaryBarFocus && multipleEditorGroups && !vichat.visible"
+      },
+      {
+        "key": "ctrl+w p",
+        "command": "codexKeys.focus",
+        "when": "(activeCustomEditorId == 'vscode.markdown.preview.editor' || activeWebviewPanelId == 'markdown.preview' || activeWebviewPanelId == 'vichat.reader.panel') && !focusedView && !editorTextFocus && !inputFocus && !inQuickOpen && !terminalFocus && !findWidgetVisible && editorAreaFocus && !auxiliaryBarFocus && isWorkspaceTrusted && (vichat.visible || !multipleEditorGroups)"
+      },
+      {
+        "key": "ctrl+w ctrl+p",
+        "command": "workbench.action.focusPreviousGroup",
+        "when": "(activeCustomEditorId == 'vscode.markdown.preview.editor' || activeWebviewPanelId == 'markdown.preview' || activeWebviewPanelId == 'vichat.reader.panel') && !focusedView && !editorTextFocus && !inputFocus && !inQuickOpen && !terminalFocus && !findWidgetVisible && editorAreaFocus && !auxiliaryBarFocus && multipleEditorGroups && !vichat.visible"
+      },
+      {
+        "key": "ctrl+w ctrl+p",
+        "command": "codexKeys.focus",
+        "when": "(activeCustomEditorId == 'vscode.markdown.preview.editor' || activeWebviewPanelId == 'markdown.preview' || activeWebviewPanelId == 'vichat.reader.panel') && !focusedView && !editorTextFocus && !inputFocus && !inQuickOpen && !terminalFocus && !findWidgetVisible && editorAreaFocus && !auxiliaryBarFocus && isWorkspaceTrusted && (vichat.visible || !multipleEditorGroups)"
+      },
+      {
+        "key": "space m",
+        "command": "markdown.togglePreview",
+        "when": "(activeCustomEditorId == 'vscode.markdown.preview.editor' || activeWebviewPanelId == 'markdown.preview' || activeWebviewPanelId == 'vichat.reader.panel') && !focusedView && !editorTextFocus && !inputFocus && !inQuickOpen && !terminalFocus && !findWidgetVisible && editorAreaFocus && !auxiliaryBarFocus && activeWebviewPanelId != 'vichat.reader.panel'"
+      },
+      {
+        "key": "space m",
+        "command": "markdown.togglePreview",
+        "when": "editorTextFocus && editorLangId == markdown && neovim.mode == normal && !inQuickOpen && !suggestWidgetVisible && !findWidgetVisible && !renameInputVisible && !commentEditorFocused && !inSnippetMode"
+      },
+      {
+        "key": "escape",
+        "command": "vichat.reader.commitBrowse",
+        "when": "activeEditor == multiDiffEditor && multiDiffEditorFileListEnabled && !inQuickOpen && !suggestWidgetVisible && !findWidgetVisible && !renameInputVisible && !commentEditorFocused && !inSnippetMode && editorTextFocus && (!neovim.mode || neovim.mode == normal) && (!vim.active || vim.mode == Normal) && !isInDiffLeftEditor && !editorHasSelection && !editorHasMultipleSelections && !parameterHintsVisible && !editorHoverVisible && (editorReadonly || diffEditorOriginalUri =~ /^githubcommit:/ || diffEditorModifiedUri =~ /^githubcommit:/)",
+        "args": "start"
+      },
+      {
+        "key": "ctrl+w j",
+        "command": "runCommands",
+        "when": "activeEditor == multiDiffEditor && multiDiffEditorFileListEnabled && !inQuickOpen && !suggestWidgetVisible && !findWidgetVisible && !renameInputVisible && !commentEditorFocused && !inSnippetMode && editorTextFocus && (!neovim.mode || neovim.mode == normal) && (!vim.active || vim.mode == Normal) && !isInDiffLeftEditor",
+        "args": {
+          "commands": [
+            "cursorBottom",
+            "multiDiffEditor.goToNextChange",
+            "vichat.reader.settleDiff"
+          ]
+        }
+      },
+      {
+        "key": "ctrl+w k",
+        "command": "runCommands",
+        "when": "activeEditor == multiDiffEditor && multiDiffEditorFileListEnabled && !inQuickOpen && !suggestWidgetVisible && !findWidgetVisible && !renameInputVisible && !commentEditorFocused && !inSnippetMode && editorTextFocus && (!neovim.mode || neovim.mode == normal) && (!vim.active || vim.mode == Normal) && !isInDiffLeftEditor",
+        "args": {
+          "commands": [
+            "cursorTop",
+            "multiDiffEditor.goToPreviousChange",
+            "vichat.reader.settleDiff"
+          ]
+        }
+      },
+      {
+        "key": "escape",
+        "command": "vichat.reader.commitBrowse",
+        "when": "activeEditor == multiDiffEditor && multiDiffEditorFileListEnabled && !inQuickOpen && !suggestWidgetVisible && !findWidgetVisible && !renameInputVisible && !commentEditorFocused && !inSnippetMode && editorTextFocus && (!neovim.mode || neovim.mode == normal) && (!vim.active || vim.mode == Normal) && isInDiffLeftEditor && !editorHasSelection && !editorHasMultipleSelections && !parameterHintsVisible && !editorHoverVisible && (editorReadonly || diffEditorOriginalUri =~ /^githubcommit:/ || diffEditorModifiedUri =~ /^githubcommit:/)",
+        "args": "startLeft"
+      },
+      {
+        "key": "ctrl+w j",
+        "command": "runCommands",
+        "when": "activeEditor == multiDiffEditor && multiDiffEditorFileListEnabled && !inQuickOpen && !suggestWidgetVisible && !findWidgetVisible && !renameInputVisible && !commentEditorFocused && !inSnippetMode && editorTextFocus && (!neovim.mode || neovim.mode == normal) && (!vim.active || vim.mode == Normal) && isInDiffLeftEditor",
+        "args": {
+          "commands": [
+            "diffEditor.switchSide",
+            "cursorBottom",
+            "multiDiffEditor.goToNextChange",
+            "vichat.reader.settleDiff"
+          ]
+        }
+      },
+      {
+        "key": "ctrl+w k",
+        "command": "runCommands",
+        "when": "activeEditor == multiDiffEditor && multiDiffEditorFileListEnabled && !inQuickOpen && !suggestWidgetVisible && !findWidgetVisible && !renameInputVisible && !commentEditorFocused && !inSnippetMode && editorTextFocus && (!neovim.mode || neovim.mode == normal) && (!vim.active || vim.mode == Normal) && isInDiffLeftEditor",
+        "args": {
+          "commands": [
+            "diffEditor.switchSide",
+            "cursorTop",
+            "multiDiffEditor.goToPreviousChange",
+            "vichat.reader.settleDiff"
+          ]
+        }
+      },
+      {
+        "key": "j",
+        "command": "vichat.reader.commitBrowse",
+        "when": "activeEditor == multiDiffEditor && multiDiffEditorFileListEnabled && !inQuickOpen && !suggestWidgetVisible && !findWidgetVisible && !renameInputVisible && !commentEditorFocused && !inSnippetMode && vichat.reader.commitBrowsing && listFocus && multiDiffEditorFileListFocus && !inputFocus",
+        "args": "down"
+      },
+      {
+        "key": "k",
+        "command": "vichat.reader.commitBrowse",
+        "when": "activeEditor == multiDiffEditor && multiDiffEditorFileListEnabled && !inQuickOpen && !suggestWidgetVisible && !findWidgetVisible && !renameInputVisible && !commentEditorFocused && !inSnippetMode && vichat.reader.commitBrowsing && listFocus && multiDiffEditorFileListFocus && !inputFocus",
+        "args": "up"
+      },
+      {
+        "key": "enter",
+        "command": "vichat.reader.commitBrowse",
+        "when": "activeEditor == multiDiffEditor && multiDiffEditorFileListEnabled && !inQuickOpen && !suggestWidgetVisible && !findWidgetVisible && !renameInputVisible && !commentEditorFocused && !inSnippetMode && vichat.reader.commitBrowsing && listFocus && multiDiffEditorFileListFocus && !inputFocus",
+        "args": "code"
+      },
+      {
+        "key": "i",
+        "command": "vichat.reader.commitBrowse",
+        "when": "activeEditor == multiDiffEditor && multiDiffEditorFileListEnabled && !inQuickOpen && !suggestWidgetVisible && !findWidgetVisible && !renameInputVisible && !commentEditorFocused && !inSnippetMode && vichat.reader.commitBrowsing && listFocus && multiDiffEditorFileListFocus && !inputFocus",
+        "args": "code"
+      },
+      {
+        "key": "escape",
+        "command": "vichat.reader.commitBrowse",
+        "when": "activeEditor == multiDiffEditor && multiDiffEditorFileListEnabled && !inQuickOpen && !suggestWidgetVisible && !findWidgetVisible && !renameInputVisible && !commentEditorFocused && !inSnippetMode && vichat.reader.commitBrowsing && listFocus && multiDiffEditorFileListFocus && !inputFocus",
+        "args": "code"
+      }
+    ],
+    "configuration": {
+      "title": "ViChat",
+      "properties": {
+        "vichat.codexPath": {
+          "type": "string",
+          "scope": "machine",
+          "default": "",
+          "description": "%cliPath%"
+        },
+        "vichat.cursorPath": {
+          "type": "string",
+          "scope": "machine",
+          "default": "",
+          "description": "%cliPath%"
+        },
+        "vichat.antigravityPath": {
+          "type": "string",
+          "scope": "machine",
+          "default": "",
+          "description": "%cliPath%"
+        },
+        "vichat.saveCodeHistory": {
+          "type":"boolean","scope":"application","default":true,
+          "description":"%vichat.saveCodeHistory.description%"
+        },
+        "vichat.inlineComposer": {
+          "type": "boolean",
+          "default": true,
+          "description": "%vichat.inlineComposer.description%"
+        },
+        "vichat.inlineAnswerLanguage": {
+          "type": "string",
+          "scope": "application",
+          "enum": ["ui", "en", "zh-CN", "auto"],
+          "default": "ui",
+          "description": "%inlineAnswerLanguage%"
+        },
+        "vichat.inlineTimeout": {
+          "type": "integer",
+          "scope": "application",
+          "minimum": 30,
+          "maximum": 900,
+          "default": 120,
+          "description": "%inlineTimeout%"
+        },
+        "vichat.inlineProvider": {
+          "type": "string",
+          "scope": "application",
+          "enum": ["codex", "cursor", "antigravity", "current"],
+          "enumDescriptions": ["Codex", "Cursor", "Antigravity", "%vichat.inlineProvider.enumDescriptions.3%"],
+          "default": "codex",
+          "description": "%vichat.inlineProvider.description%"
+        },
+        "vichat.inlineAccess": {
+          "type": "string",
+          "scope": "application",
+          "enum": ["full", "read"],
+          "enumDescriptions": ["%vichat.inlineAccess.enumDescriptions.0%", "%vichat.inlineAccess.enumDescriptions.1%"],
+          "default": "read",
+          "description": "%vichat.inlineAccess.description%"
+        },
+        "vichat.reading.scrollStep": {
+          "type": "integer",
+          "default": 0,
+          "scope": "window",
+          "minimum": 0,
+          "maximum": 600,
+          "description": "%vichat.reading.scrollStep.description%",
+          "order": 23
+        },
+        "vichat.reading.pagePercent": {
+          "type": "integer",
+          "default": 0,
+          "scope": "window",
+          "minimum": 0,
+          "maximum": 100,
+          "description": "%vichat.reading.pagePercent.description%",
+          "order": 24
+        },
+        "vichat.reading.sequenceTimeout": {
+          "type": "integer",
+          "default": 0,
+          "scope": "window",
+          "minimum": 0,
+          "maximum": 5000,
+          "markdownDescription": "%vichat.reading.sequenceTimeout.markdownDescription%",
+          "order": 25
+        },
+        "vichat.reading.recentChatCount": {
+          "type": "integer",
+          "default": 6,
+          "scope": "window",
+          "minimum": 1,
+          "maximum": 20,
+          "description": "%vichat.reading.recentChatCount.description%",
+          "order": 26
+        },
+        "vichat.reading.smoothScroll": {
+          "type": "boolean",
+          "default": true,
+          "scope": "window",
+          "description": "%vichat.reading.smoothScroll.description%",
+          "order": 28
+        },
+        "vichat.openOnStartup": {
+          "type": "boolean",
+          "default": true,
+          "scope": "window",
+          "description": "%vichat.openOnStartup.description%"
+        },
+        "vichat.restoreLastChat": {
+          "type": "boolean",
+          "default": true,
+          "scope": "window",
+          "description": "%vichat.restoreLastChat.description%"
+        },
+        "vichat.preferWorkspace": {
+          "type": "boolean",
+          "default": true,
+          "scope": "window",
+          "description": "%vichat.preferWorkspace.description%"
+        },
+        "vichat.projectPreviewCount": {
+          "type": "integer",
+          "default": 3,
+          "minimum": 1,
+          "maximum": 10,
+          "description": "%vichat.projectPreviewCount.description%"
+        },
+        "vichat.defaultAccess": {
+          "type": "string",
+          "enum": [
+            "read",
+            "write",
+            "full"
+          ],
+          "enumDescriptions": [
+            "%vichat.defaultAccess.enumDescriptions.0%",
+            "%vichat.defaultAccess.enumDescriptions.1%",
+            "%vichat.defaultAccess.enumDescriptions.2%"
+          ],
+          "default": "read",
+          "scope": "application",
+          "description": "%vichat.defaultAccess.description%"
+        },
+        "vichat.confirmFullAccess": {
+          "type": "boolean",
+          "default": true,
+          "scope": "application",
+          "description": "%vichat.confirmFullAccess.description%"
+        },
+        "vichat.composerEnterBehavior": {
+          "type": "string",
+          "enum": [
+            "enter",
+            "cmdIfMultiline",
+            "cmdAlways"
+          ],
+          "default": "enter",
+          "scope": "window",
+          "order": 30,
+          "description": "%vichat.composerEnterBehavior.description%",
+          "enumDescriptions": [
+            "%vichat.composerEnterBehavior.enumDescriptions.0%",
+            "%vichat.composerEnterBehavior.enumDescriptions.1%",
+            "%vichat.composerEnterBehavior.enumDescriptions.2%"
+          ]
+        },
+        "vichat.followUpQueueMode": {
+          "type": "string",
+          "enum": [
+            "queue",
+            "steer"
+          ],
+          "default": "queue",
+          "scope": "window",
+          "order": 31,
+          "description": "%vichat.followUpQueueMode.description%",
+          "enumDescriptions": [
+            "%vichat.followUpQueueMode.enumDescriptions.0%",
+            "%vichat.followUpQueueMode.enumDescriptions.1%"
+          ]
+        }
+      }
+    },
+    "markdown.previewScripts": [
+      "./media/reader/keys.js",
+      "./media/reader/navigation.js"
+    ],
+    "markdown.markdownItPlugins": true
+  },
+  "activationEvents": [
+    "onStartupFinished",
+    "onCommand:vichat.editorKeys"
+  ],
+  "icon": "media/icon.png",
+  "galleryBanner": {
+    "color": "#102338",
+    "theme": "dark"
+  },
+  "categories": [
+    "AI",
+    "Other"
+  ],
+  "keywords": [
+    "vim",
+    "chat",
+    "codex",
+    "cursor",
+    "antigravity",
+    "markdown",
+    "neovim",
+    "link hints",
+    "code review"
+  ]
+}

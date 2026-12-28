@@ -1,0 +1,6 @@
+{
+  "title": "跟踪请求",
+  "model": "演示模型",
+  "question": "项目列表是从哪里读取的？",
+  "answer": "[routes.ts 第 18 行](/demo/atlas/src/routes.ts#L18) 的路由调用了 [listProjects](/demo/atlas/src/projects.ts#L42)。查询只返回当前用户名下的项目。\n\n```ts\nasync function listProjects(userId: string) {\n  return db.projects.findMany({\n    where: { ownerId: userId },\n    orderBy: { name: 'asc' }\n  })\n}\n```\n\n**要验证筛选条件**，可以打开 [projects.test.ts 第 27 行](/demo/atlas/test/projects.test.ts#L27)。这里检查了另一位用户看到的列表是否为空。"
+}

@@ -1,0 +1,119 @@
+<!doctype html><html lang="%%LANG%%"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src %%SOURCE%% 'unsafe-inline'; font-src %%SOURCE%%; img-src data:; frame-src 'self' about:; script-src 'nonce-%%NONCE%%'; base-uri 'none'; form-action 'none'">
+<link rel="stylesheet" href="%%MEDIA%%/vendor/katex.min.css"><link rel="stylesheet" href="%%MEDIA%%/style.css"></head>
+<body>
+<svg class="symbols" aria-hidden="true" width="0" height="0"><symbol id="i-panel" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M10 4v16M6.5 8v2"/></symbol><symbol id="i-new" viewBox="0 0 24 24"><path d="M12 4H6a3 3 0 0 0-3 3v11a3 3 0 0 0 3 3h11a3 3 0 0 0 3-3v-6M10 14l-1 4 4-1L21 9a2.12 2.12 0 0 0-3-3Z" transform="translate(0 -1)"/></symbol><symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol><symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 7V6a2 2 0 0 1 2-2h5l2.2 2.5H19a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/></symbol><symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 4v16M4 12h16"/></symbol><symbol id="i-pin" viewBox="0 0 24 24"><path d="M14 3 21 10l-3 1-4 4-1 4-8-8 4-1 4-4zM9 15l-6 6"/></symbol><symbol id="i-find" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.3"/><path d="m16 16 5 5"/></symbol><symbol id="i-gear" viewBox="0 0 24 24"><path d="m9 4 1-2h4l1 2 2 1 2-.3 2 3.5-1.5 2v3.6l1.5 2-2 3.5-2-.3-2 1-1 2h-4l-1-2-2-1-2 .3-2-3.5 1.5-2v-3.6L3 8.2l2-3.5 2 .3Z"/><circle cx="12" cy="12" r="3.3"/></symbol><symbol id="i-up" viewBox="0 0 24 24"><path d="M12 20V4m-7 7 7-7 7 7"/></symbol><symbol id="i-stop" viewBox="0 0 24 24"><rect x="6.5" y="6.5" width="11" height="11" rx="1.6" fill="currentColor" stroke="none"/></symbol><symbol id="i-check" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6"/></symbol><symbol id="i-file" viewBox="0 0 24 24"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9Zm0 0v6h6M8 13h8M8 17h6"/></symbol><symbol id="i-clip" viewBox="0 0 24 24"><path d="m20 11-8.8 8.8a6 6 0 0 1-8.5-8.5l9-9a4.2 4.2 0 0 1 6 6l-9 9a2.2 2.2 0 0 1-3.2-3.2L14 6"/></symbol>
+<symbol id="i-edit" viewBox="0 0 24 24"><path d="m4 16 12.8-12.8a2 2 0 0 1 2.8 0l1.2 1.2a2 2 0 0 1 0 2.8L8 20l-5 1zM14.5 5.5l4 4"/></symbol>
+<symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 4 3.5 9.5 9 15M4 9.5h11a5.25 5.25 0 0 1 0 10.5h-3"/></symbol>
+<symbol id="i-queue" viewBox="0 0 24 24"><path d="M3 5h16M3 11h10M3 17h6m8-4v8m-4-4h8"/></symbol>
+<symbol id="i-steer" viewBox="0 0 24 24"><path d="M5 20v-5a6 6 0 0 1 6-6h9m-5-5 5 5-5 5"/></symbol>
+<symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+</svg>
+<header>
+<button id="history" class="icon" title="{{vi:Projects and chats}}" aria-label="{{vi:Projects and chats}}"><svg aria-hidden="true"><use href="#i-panel"/></svg></button>
+<span id="title">{{vi:New chat}}</span>
+<i id="running" class="spinner" aria-label="{{vi:Working}}" hidden></i>
+<button id="create" class="icon" title="{{vi:New chat (⌘N)}}" aria-label="{{vi:New chat (⌘N)}}"><svg aria-hidden="true"><use href="#i-new"/></svg></button>
+</header>
+<main tabindex="-1">
+<section id="home">
+<div id="recentStatus" role="status"><i class="spinner" aria-hidden="true"></i><span>{{vi:Loading recent chats…}}</span></div>
+<div id="welcome" hidden>
+  <h2>{{vi:Ask about your project}}</h2>
+  <p>{{vi:Choose a question to edit before sending, or type your own.}}</p>
+  <button id="traceProject" class="starter"><svg aria-hidden="true"><use href="#i-folder"/></svg>{{vi:Find the entry point}}</button>
+  <button id="reviewDiff" class="starter"><svg aria-hidden="true"><use href="#i-find"/></svg>{{vi:Review local changes}}</button>
+</div>
+<div id="homeActions" hidden>
+  <button id="checkTools"><svg aria-hidden="true"><use href="#i-gear"/></svg>{{vi:Check local tools}}</button>
+  <button id="retryRecent" hidden>{{vi:Reload chats}}</button>
+</div>
+<div id="recentCaption" class="caption" hidden>{{vi:Recent chats}}</div><div id="recent"></div><button id="pickHistory" hidden>{{vi:View all}}</button>
+</section>
+<button id="older" hidden>{{vi:Load older chats}}</button><div id="rows"></div></main>
+<dialog id="shortcuts" aria-labelledby="shortcutTitle">
+  <div class="searchbar"><strong id="shortcutTitle">{{vi:Keyboard shortcuts}}</strong><button id="closeShortcuts" class="icon" aria-label="{{vi:Close keyboard shortcuts}}" title="{{vi:Close (Esc)}}">×</button></div>
+  <label class="shortcutFilter"><input id="shortcutSearch" type="search" autocomplete="off" spellcheck="false" placeholder="{{vi:Search keys or actions}}" aria-label="{{vi:Search keys or actions}}"><kbd>/</kbd></label>
+  <small role="status" id="shortcutProblem" hidden></small>
+  <div id="shortcutList" tabindex="0" aria-label="{{vi:Shortcut list}}"></div>
+  <div id="shortcutEmpty" role="status" hidden>{{vi:No matching shortcuts}}</div>
+  <div class="shortcutFoot"><button id="shortcutSettings" title="{{vi:Open VS Code keyboard shortcuts}}">{{vi:VS Code keyboard shortcuts ↗}}</button><span>{{vi:Esc Back}}</span></div>
+</dialog>
+<dialog id="preferences" aria-label="{{vi:Settings}}"><div class="searchbar"><b>{{vi:Settings}}</b><button id="closeSettings" class="icon" aria-label="{{vi:Close settings}}">×</button></div>
+<button id="vichatSettings"><span>{{vi:ViChat settings}}<small>{{vi:Enter, follow-ups and reading preferences}}</small></span><span class="arrow" aria-hidden="true">↗</span></button></dialog>
+<dialog id="usagePanel" aria-label="{{vi:Codex usage}}">
+<div class="searchbar"><b>{{vi:Remaining Codex quota}}</b><button id="refreshUsage">{{vi:Refresh}}</button><button id="closeUsage" class="icon" aria-label="{{vi:Close usage}}">×</button></div>
+<div id="limits"></div><small id="usageTime" role="status"></small></dialog>
+<dialog id="directories" aria-labelledby="dirTitle">
+<div class="dirHead"><div><strong id="dirTitle">{{vi:Switch project}}</strong><small id="dirAgent"></small></div><button id="dirClose" class="icon" title="{{vi:Back (Esc)}}" aria-label="{{vi:Cancel switch}}">×</button></div>
+<label class="dirFilter"><svg aria-hidden="true"><use href="#i-find"/></svg><input type="search" id="dirSearch" autocomplete="off" spellcheck="false" maxlength="250" placeholder="{{vi:Search projects or directory paths}}" aria-label="{{vi:Search projects or directory paths}}"><span>/</span></label>
+<div id="dirList" tabindex="-1"></div>
+<div class="dirBottom"><button id="dirAdd"><svg aria-hidden="true"><use href="#i-plus"/></svg>{{vi:Add local directory}}</button><small id="dirStatus" role="status"></small></div>
+</dialog>
+<dialog id="threads" aria-label="{{vi:Projects and chats}}">
+<div class="drawerHead"><button id="dismiss" class="icon" title="{{vi:Back to chat}}" aria-label="{{vi:Back to chat}}"><svg aria-hidden="true"><use href="#i-panel"/></svg></button><input type="search" id="search" placeholder="{{vi:Search by title or session ID}}" maxlength="200" aria-label="{{vi:Search conversations}}" hidden>
+<button id="find" class="icon" title="{{vi:Search chats (/)}}" aria-label="{{vi:Search chats (/)}}"><svg aria-hidden="true"><use href="#i-find"/></svg></button><button id="drawerNew" class="icon" title="{{vi:New chat}}" aria-label="{{vi:New chat}}"><svg aria-hidden="true"><use href="#i-new"/></svg></button></div>
+<div id="drawerScroll">
+<div id="projectHeading" class="caption">{{vi:Browse by project}}</div>
+<div id="results"></div><small id="status" role="status"></small><button id="more" hidden>{{vi:Load older chats}}</button>
+</div>
+<button id="settings"><svg aria-hidden="true"><use href="#i-gear"/></svg>{{vi:Settings}}</button></dialog>
+<dialog id="picker" aria-label="{{vi:Select option}}"><div id="options"></div>
+<div id="attachments" hidden><button id="addFile"><svg aria-hidden="true"><use href="#i-clip"/></svg>{{vi:Add images or files}}</button>
+<button id="context"><svg aria-hidden="true"><use href="#i-file"/></svg>{{vi:Add IDE context}}</button></div></dialog>
+<div id="hints"></div>
+<div id="requests"></div>
+<dialog id="preview"><button id="close">{{vi:Close}}</button><div id="display"></div></dialog>
+<footer hidden>
+<section id="writer" hidden>
+<div id="writerMessage" role="status"></div>
+<details id="partial" hidden><summary>{{vi:Interrupted reply}}</summary><pre></pre></details>
+<div id="writerActions"><button id="dismissConnection" hidden>{{vi:Dismiss}}</button><button id="retryWriter">{{vi:Reconnect}}</button>
+<button id="forkWriter" title="{{vi:Copy history and draft without sending}}">{{vi:New chat with history}}</button></div>
+</section>
+<div id="queue"></div><div class="keys"><strong id="mode">{{vi:Read}}</strong><span id="tips"></span><button id="showShortcuts" title="{{vi:Keyboard shortcuts (?)}}" aria-label="{{vi:Keyboard shortcuts}}" aria-haspopup="dialog"><kbd>?</kbd><span>{{vi: Shortcuts}}</span></button></div>
+<!-- inline-composer -->
+<div class="composer"><div id="files"></div><textarea rows="1" aria-label="{{vi:Ask}}" placeholder="{{vi:Ask a follow-up…}}"></textarea>
+<div class="bar">
+<button id="attach" class="icon" title="{{vi:Add attachments or context}}" aria-label="{{vi:Add attachments or context}}"><svg aria-hidden="true"><use href="#i-plus"/></svg></button>
+<span id="accessSlot"><button id="accessPicker" aria-haspopup="dialog"><span>{{vi:Read-only}}</span><svg aria-hidden="true"><use href="#i-down"/></svg></button></span>
+<button id="modelPicker" aria-haspopup="dialog"><span id="modelText">{{vi:Model}}</span><span id="effortText"></span><span id="tierText"></span><svg aria-hidden="true"><use href="#i-down"/></svg></button>
+<div hidden>
+<select id="access" aria-label="{{vi:Access}}">
+<option value="read" title="{{vi:View files without granting extra write access}}">{{vi:Read-only}}</option>
+<option value="write" title="{{vi:Edit files in the chat working directory. Other actions require approval.}}">{{vi:Workspace access}}</option>
+<option value="full" title="{{vi:Approve once or for this chat on first send}}">{{vi:Full access}}</option>
+</select>
+<select id="agent" aria-label="{{vi:Agent}}"><option value="codex">Codex</option><option value="cursor">Cursor</option><option value="antigravity">Antigravity</option></select>
+<select id="model" aria-label="{{vi:Model}}"><option>{{vi:Loading models…}}</option></select>
+
+<select id="effort" title="{{vi:Reasoning effort}}" aria-label="{{vi:Reasoning effort}}" hidden></select>
+<select id="tier" title="{{vi:Speed}}" aria-label="{{vi:Speed}}" hidden></select>
+</div>
+<button id="retryModels" hidden>{{vi:Retry}}</button>
+<button id="recall" class="icon" hidden aria-label="{{vi:Undo}}" title="{{vi:Withdraw · Stop and restore the question and attachments. Keep history and completed actions.}}"><svg aria-hidden="true"><use href="#i-undo"/></svg></button>
+<button id="stop" title="{{vi:Stop generating}}" aria-label="{{vi:Stop generating}}" hidden><svg aria-hidden="true"><use href="#i-stop"/></svg></button>
+<button id="go" aria-label="{{vi:Send}}" title="{{vi:Send}}"><svg aria-hidden="true"><use href="#i-up"/></svg></button></div>
+<div id="composeNote" role="status"></div></div>
+<!-- /inline-composer -->
+<div class="footline"><button id="projectMenu" aria-haspopup="dialog" title="{{vi:Switch project (Space p)}}"><svg aria-hidden="true"><use href="#i-folder"/></svg><span id="folder"></span></button>
+<button id="quota" aria-label="{{vi:View Codex usage}}" title="{{vi:View Codex usage}}">{{vi:Usage}}</button></div>
+</footer>
+<script nonce="%%NONCE%%">%%LANGUAGE_SCRIPT%%</script>
+<script nonce="%%NONCE%%" src="%%MEDIA%%/markdown-it.min.js"></script>
+<script nonce="%%NONCE%%" src="%%MEDIA%%/vendor/purify.min.js"></script>
+<script nonce="%%NONCE%%" src="%%MEDIA%%/vendor/highlight.min.js"></script>
+<script nonce="%%NONCE%%" src="%%MEDIA%%/vendor/katex.min.js"></script>
+<script nonce="%%NONCE%%" src="%%MEDIA%%/vendor/auto-render.min.js"></script>
+<script nonce="%%NONCE%%" src="%%MEDIA%%/vendor/mermaid.min.js"></script>
+<script nonce="%%NONCE%%" src="%%MEDIA%%/rich.js"></script>
+<script nonce="%%NONCE%%" src="%%MEDIA%%/compose.js"></script>
+<script nonce="%%NONCE%%" src="%%MEDIA%%/usage.js"></script>
+<script nonce="%%NONCE%%" src="%%MEDIA%%/history.js"></script>
+<script nonce="%%NONCE%%" src="%%MEDIA%%/directories.js"></script>
+<script nonce="%%NONCE%%" src="%%MEDIA%%/answer-renderer.js"></script>
+<script nonce="%%NONCE%%" src="%%MEDIA%%/message-input.js"></script>
+<script nonce="%%NONCE%%" src="%%MEDIA%%/chat-state.js"></script>
+<script nonce="%%NONCE%%" src="%%MEDIA%%/page.js"></script>
+</body></html>
