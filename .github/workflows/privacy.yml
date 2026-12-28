@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [release/readiness]
-    paths: [.github/workflows/privacy.yml, scripts/review-history.py]
+    paths: [.github/workflows/privacy.yml, scripts/review-history.py, test/history-review.py]
 
 permissions:
   contents: read
@@ -20,6 +20,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - run: python3 test/history-review.py
       - name: Check retained logs, artifacts and discussions without printing their contents
         env:
           GH_TOKEN: ${{ github.token }}

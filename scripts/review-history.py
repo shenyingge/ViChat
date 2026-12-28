@@ -51,7 +51,14 @@ class Review:
 
     def check(self, label, data):
         for rule, pattern in PATTERNS.items():
-            if pattern.search(data):
+            # Only the hosted bot's own run logs may contain its runner home.
+            if rule == 'user-path' and label.startswith('dependabot run '):
+                if b'/home/dependabot/' in data:
+                    self.counts['bot files with runner paths'] += 1
+                data_paths = data.replace(b'/home/dependabot/', b'./')
+            else:
+                data_paths = data
+            if pattern.search(data_paths):
                 self.matches.add((label, rule))
 
     def archive(self, label, data, depth=0):
@@ -91,7 +98,8 @@ def main():
             for field in ['title', 'body']:
                 review.check('discussion ' + str(item['id']), (item.get(field) or '').encode())
     for run in pages('actions/runs?status=completed', 'workflow_runs'):
-        label = 'run ' + str(run['id'])
+        bot = (run.get('actor') or {}).get('login') == 'dependabot[bot]' and run['event'] == 'dynamic'
+        label = ('dependabot run ' if bot else 'run ') + str(run['id'])
         review.check(label, run['display_title'].encode())
         for attempt in range(1, run['run_attempt'] + 1):
             route = f"actions/runs/{run['id']}/attempts/{attempt}/logs"
