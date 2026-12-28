@@ -58,6 +58,8 @@ exports.run = async function () {
     }
     const doc = await v.workspace.openTextDocument(path.join(root,'project/sample.js'));
     const editor = await v.window.showTextDocument(doc);
+    // Wait for the test window before sending commands that depend on keyboard focus.
+    await until(()=>v.window.state.focused&&v.window.activeTextEditor===editor,'the source window to gain focus');
     editor.selection = new v.Selection(0,0,0,5);
     const findComment = () => v.workspace.textDocuments.find(d=>d.uri.scheme==='comment'&&d.uri.authority==='vichat.ask');
     const insiders = !!ext.packageJSON.enabledApiProposals;

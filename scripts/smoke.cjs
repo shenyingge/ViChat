@@ -47,7 +47,7 @@ try {
   const locale = process.env.VICHAT_TEST_ZH_PACK ? 'zh-cn' : 'en';
   if (locale === 'zh-cn') fs.copyFileSync(process.env.VICHAT_TEST_ZH_PACK,at('profile','languagepacks.json'));
   const args = [
-    '--locale='+locale, '--disable-gpu',
+    '--locale='+locale, '--disable-gpu', '--disable-crash-reporter',
     ...(process.platform==='linux'&&process.env.GITHUB_ACTIONS==='true'?['--no-sandbox','--disable-dev-shm-usage']:[]),
     ...(direct?[]:['--wait']), '--verbose',
     '--user-data-dir='+at('profile'),'--extensions-dir='+at('extensions'),
@@ -71,8 +71,12 @@ try {
   });
   const result = spawnSync(direct?executable:(insiders?'code-insiders':'code'), args, {
     env:environment,
-    encoding:'utf8',maxBuffer:16*1024*1024,timeout:90000
+    // A hung Electron process can ignore SIGTERM and outlive the parent test.
+    encoding:'utf8',maxBuffer:16*1024*1024,timeout:90000,killSignal:'SIGKILL'
   });
+  if (result.error?.code === 'ETIMEDOUT' && fs.existsSync(at('passed'))) {
+    throw Error('Extension assertions passed but the disposable VS Code process failed to exit in 90 seconds.');
+  }
   if (result.error) throw result.error;
   if (result.status !== 0 || !fs.existsSync(at('passed'))) {
     const messages=(result.stdout+'\n'+result.stderr).split('\n').filter(line =>

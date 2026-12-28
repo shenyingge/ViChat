@@ -1,0 +1,5 @@
+# Installation checks compare the Linux-built VSIX with each runner's checkout.
+* text=auto eol=lf
+*.png binary
+*.woff2 binary
+vendor/jsonc-parser/LICENSE.md -text
