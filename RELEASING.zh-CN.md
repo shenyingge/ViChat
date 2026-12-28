@@ -4,7 +4,7 @@
 
 ## 当前状态
 
-计划仓库为 `shenyingge/ViChat`，本地配置不会创建远程仓库。开发版扩展 ID 为 `localreview.codex-keys`。GitHub Release 和 Marketplace 都默认关闭，各有独立开关。源码清单保留 `private: true`，避免误发到 npm。
+候选版 ID 为 `shenyingge.vichat`。过渡版为提交 `2f17edbee6db16d9a8e496e77b1193b45c160f9f` 对应的 `localreview.codex-keys` 0.42.0。为老用户保留两种安装包和校验值。源码的 `private: true` 防止误发到 npm。GitHub 和商店发布默认关闭。
 
 ## 整理源码
 
@@ -24,15 +24,13 @@ npm run test:stress
 npm run test:soak -- 60
 ```
 
-桌面测试矩阵参见[测试指南](TESTING.zh-CN.md#云端回归测试)。仓库创建后可通过 **Run workflow** 手动检查 CI。建议将 **ViChat verified** 设为合并前的必需检查，并限制创建版本标签的权限。下载后用 SHA256SUMS 核对实际测试的产物。演练期间两个发布开关均保持未设置状态。
+桌面测试矩阵参见[测试指南](TESTING.zh-CN.md#云端回归测试)。可通过 **Run workflow** 手动检查 CI。建议将 **ViChat verified** 设为合并前的必需检查，并限制创建版本标签的权限。下载后用 SHA256SUMS 核对实际测试的产物。演练期间两个发布开关均保持未设置状态。
 
-## 将来启用发布
+## 发布控制
 
-| 目标 | 条件 | 产物 |
-| --- | --- | --- |
-| GitHub Release | 向配置的仓库推送与版本匹配的标签，全部检查通过，并将仓库变量 `VICHAT_GITHUB_RELEASE` 设为 `true` | Stable、Insiders 两个 VSIX 和 SHA256SUMS |
-| Marketplace | GitHub Release 成功，`VICHAT_MARKETPLACE` 为 `true`，使用正式发布者，并在 `marketplace` 环境中配置密钥 `VSCE_PAT` | 仅限经过验证的 Stable VSIX |
+1. 确认商店发布者账号与扩展名称。参考[可信发布](https://code.visualstudio.com/api/working-with-extensions/publishing-extension)，将 OIDC 策略绑定到所有者 `shenyingge`、仓库 `ViChat`、工作流 `extension.yml` 和环境 `marketplace`。对 `github-release` 和 `marketplace` 两个环境配置部署保护，只允许已审核的版本标签。仅商店任务可申请身份令牌，无需商店长期密钥或 AI 账号。
+2. 演练期间保持仓库私有。单独获准公开源码后，确认保护规则和私密报告渠道生效。对 main 完成扩展测试，核对产物和 SHA-256，在干净配置中测试安装。
+3. 获准发布后，将 `VICHAT_RELEASE_SHA` 设为审核通过的 main 完整提交哈希，将 `VICHAT_GITHUB_RELEASE` 设为 `true`。仅在同时获准上传稳定版时将 `VICHAT_MARKETPLACE` 设为 `true`。从该提交推送匹配的版本标签。演练无需推送标签。分支、PR、定时任务及手动验证均不会发布。
+4. 创建 Release 前先核对公开仓库、已批准的提交、main 最新提交、标签、发布者、扩展名称及两个包。GitHub 接收双包及 SHA256SUMS，成功后仅稳定版可上传商店。分别检查线上结果，再清除发布变量。
 
-获准后再启用对应目标。版本标签如 `v0.42.0` 必须与清单完全一致。普通分支推送、拉取请求、手动运行和定时任务均不会发布。Insiders 使用 editorInsets，不进入 Marketplace。工作流无需 AI 凭据。
-
-添加 Marketplace 凭据前请设置部署保护。发布失败时，先核对已存在的版本和文件再决定是否重试。保留已发布的标签。若需回退，请关闭发布开关，保留上一个 VSIX，必要时从可信备份恢复。修复后使用新的补丁版本。
+如果 GitHub Release 已存在，停止并核对远程产物和版本。不得覆盖标签或重复发布已有版本。若 GitHub 成功而商店失败，核实商店状态并重新获准后，仅重试失败的商店任务，复用原来验证过的产物。产物过期时先查清情况再准备补丁版本。保留旧版安装包及私密备份，方便回退。

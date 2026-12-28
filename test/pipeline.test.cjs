@@ -25,22 +25,30 @@ test('The CI matrix includes all supported OS families and both release variants
   assert.equal(jobs.marketplace.needs, 'release');
 });
 
-test('Only a tag can release and only the last stable publish step has the Marketplace credential', () => {
+test('Preflight runs before release and OIDC is limited to the Stable publishing job', () => {
   assert.equal(workflow.on.pull_request_target, undefined);
   assert.deepEqual(workflow.permissions, { contents: 'read' });
   assert.equal(jobs.release.if, "github.event_name == 'push' && github.ref_type == 'tag' && vars.VICHAT_GITHUB_RELEASE == 'true'");
-  assert.ok(jobs.build.steps.some(step => step.run === 'node scripts/check-source.cjs --release' && step.if === jobs.release.if));
+  const gate = jobs.build.steps.find(step => step.run?.includes('node scripts/check-target.cjs'));
+  assert.equal(gate.if, jobs.release.if);
+  assert.match(gate.run, /node scripts\/check-source.cjs --release/);
+  assert.match(gate.run, /commits\/main/);
+  assert.match(gate.run, /node scripts\/check-release.cjs --marketplace/);
+  assert.equal(gate.env.APPROVED_SHA, '${{ vars.VICHAT_RELEASE_SHA }}');
+  assert.equal(jobs.release.environment, 'github-release');
   assert.equal(jobs.marketplace.if, "vars.VICHAT_GITHUB_RELEASE == 'true' && vars.VICHAT_MARKETPLACE == 'true'");
   assert.equal(jobs.marketplace.environment, 'marketplace');
   const last = jobs.marketplace.steps.at(-1);
-  assert.match(last.run, /publish --packagePath .*stable\.vsix/);
+  assert.match(last.run, /publish --oidc --packagePath .*stable\.vsix/);
   assert.doesNotMatch(last.run, /insiders/);
-  assert.equal(last.env.VSCE_PAT, '${{ secrets.VSCE_PAT }}');
+  assert.deepEqual(jobs.marketplace.permissions, { contents: 'read', 'id-token': 'write' });
+  assert.doesNotMatch(JSON.stringify(workflow), /VSCE_PAT|--pat\b/);
   for (const [name, job] of Object.entries(jobs)) {
     if (name !== 'release') assert.notEqual(job.permissions?.contents, 'write');
     assert.ok(job['timeout-minutes'] > 0);
     for (const step of job.steps) {
-      if (step !== last) assert.doesNotMatch(JSON.stringify(step), /secrets\.VSCE_PAT/);
+      if (name !== 'marketplace') assert.equal(job.permissions?.['id-token'], undefined);
+      if (step !== last) assert.doesNotMatch(step.run || '', /vsce publish/);
       if (step.uses) assert.match(step.uses, /^actions\/[a-z-]+@[a-f0-9]{40}$/);
       if (step.uses?.startsWith('actions/checkout')) assert.equal(step.with['persist-credentials'], false);
       assert.doesNotMatch(step.run || '', /--send-test-prompts|scripts\/live\.cjs/);

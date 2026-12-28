@@ -4,7 +4,7 @@
 
 ## Current state
 
-The target repository is `shenyingge/ViChat`. Local metadata does not create it. The development ID is `localreview.codex-keys`. GitHub Releases and Marketplace uploads are independently gated and disabled by default. The source manifest keeps `private: true` to guard against accidental npm publication.
+The candidate ID is `shenyingge.vichat`. The development bridge is `localreview.codex-keys` 0.42.0 from commit `2f17edbee6db16d9a8e496e77b1193b45c160f9f`. Keep both builds and their checksums for existing users. Source `private: true` prevents npm publication. GitHub and Marketplace publication are off by default.
 
 ## Prepare the source
 
@@ -24,15 +24,13 @@ npm run test:stress
 npm run test:soak -- 60
 ```
 
-See [Testing](TESTING.md#hosted-regression-tests) for the desktop matrix. After a repository is created, use **Run workflow** to test CI without publishing. Require **ViChat verified** for merges and restrict version tag creation. Review downloaded SHA256SUMS against the exact tested artifacts. Keep both publication variables unset during rehearsals.
+See [Testing](TESTING.md#hosted-regression-tests) for the desktop matrix. Use **Run workflow** to test CI without publishing. Require **ViChat verified** for merges and restrict version tag creation. Review downloaded SHA256SUMS against the exact tested artifacts. Keep all three release variables unset during rehearsals.
 
-## Future publication controls
+## Controlled publication
 
-| Destination | Required controls | Files |
-| --- | --- | --- |
-| GitHub Release | A push of a matching version tag to the configured repository, all checks passed and repository variable `VICHAT_GITHUB_RELEASE` equal to `true` | Stable and Insiders VSIX files plus SHA256SUMS |
-| Marketplace | A successful GitHub Release, `VICHAT_MARKETPLACE` equal to `true`, a registered publisher and the `marketplace` environment with secret `VSCE_PAT` | Only the tested Stable VSIX |
+1. Verify the publisher account and extension name. Review [Trusted Publishing](https://code.visualstudio.com/api/working-with-extensions/publishing-extension). Bind the OIDC policy to owner `shenyingge`, repository `ViChat`, workflow `extension.yml` and environment `marketplace`. Protect both `github-release` and `marketplace` with deployment rules for approved version tags. Only the store job can request an identity token. No long-lived Marketplace secret or AI login is needed.
+2. Keep the repository private during rehearsals. After separate approval to make the source public, verify protections and the private reporting channel. Confirm a fresh extended run on main, its artifacts and the SHA-256 checksums. Test the installer in a clean profile.
+3. Only after release approval set `VICHAT_RELEASE_SHA` to the exact reviewed main commit and `VICHAT_GITHUB_RELEASE` to `true`. Set `VICHAT_MARKETPLACE` to `true` only when the Stable store upload is also approved. Push the matching version tag from that commit. Never use a test tag for rehearsal. Branches, PRs, schedules and manual verification runs cannot publish.
+4. The build checks the public destination, approved revision, current main, tag, publisher, extension name and both packages before the first release write. GitHub receives both VSIX variants and SHA256SUMS. Only Stable goes to Marketplace after GitHub succeeds. Verify both remote destinations and clear the release variables.
 
-Only enable a destination after approval. A version tag such as `v0.42.0` must match the manifest exactly. Branch pushes, pull requests, manual runs and scheduled runs cannot publish. Insiders uses editorInsets and stays out of the Marketplace. No AI credential belongs in the workflow.
-
-Configure deployment protection for the Marketplace environment before adding its credential. If publication fails, verify which version and files already exist before retrying. Preserve published tags. For rollback, disable publication, retain the earlier VSIX and restore from a trusted backup if necessary. Issue a new patch version for a correction.
+If the GitHub Release already exists, stop and compare the remote artifacts and version. Never overwrite the tag or republish an existing version. If the store failed after GitHub succeeded, retry only the failed store job with the same verified artifacts after checking its status and renewing approval. If artifacts have expired, investigate before preparing a new patch. Retain the previous installer and a private backup for rollback.

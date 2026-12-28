@@ -44,7 +44,7 @@ function checkDocs(name, pkg) {
   if (name.startsWith('README'))
     assert.ok(source.includes(pkg.publisher + '.' + pkg.name), 'README extension ID differs');
   if (name.startsWith('RELEASING')) {
-    for (const key of ['VICHAT_GITHUB_RELEASE', 'VICHAT_MARKETPLACE', 'VSCE_PAT'])
+    for (const key of ['VICHAT_GITHUB_RELEASE', 'VICHAT_MARKETPLACE', 'VICHAT_RELEASE_SHA', 'OIDC'])
       assert.ok(source.includes(key));
   }
   return [...source.matchAll(/```sh\n([\s\S]*?)```/g)].map((m) => m[1].trim());

@@ -120,7 +120,7 @@ test('Both release histories cover the same versions in the same order', () => {
 test('Release checks reject mismatched tags, local publishers and swapped VSIX packages',()=>{
   const {checkVersion,checkPackage}=require('../scripts/check-release.cjs');
   const tag='v'+manifest.version;
-  const pkg={...manifest,publisher:'example'};
+  const pkg={...manifest};
   delete pkg.scripts;
   delete pkg.overrides;
   delete pkg.devDependencies;
@@ -134,4 +134,26 @@ test('Release checks reject mismatched tags, local publishers and swapped VSIX p
   checkPackage(insiders,'insiders');
   assert.throws(()=>checkPackage(insiders,'stable'));
   assert.throws(()=>checkPackage(stable,'insiders'));
+});
+
+test('Release preflight requires a public reviewed main commit and the exact store identity', () => {
+  const { checkTarget } = require('../scripts/check-target.cjs');
+  const sha = 'a'.repeat(40);
+  const env = {
+    GITHUB_EVENT_NAME: 'push', GITHUB_REF_TYPE: 'tag', GITHUB_REPOSITORY: 'shenyingge/ViChat',
+    GITHUB_REF_NAME: 'v' + manifest.version, GITHUB_REF: 'refs/tags/v' + manifest.version,
+    GITHUB_SHA: sha, APPROVED_SHA: sha, MAIN_SHA: sha,
+    RELEASE_ENABLED: 'true', MARKETPLACE_ENABLED: 'true', REPOSITORY_VISIBILITY: 'public'
+  };
+  checkTarget(env);
+  for (const flag of ['', 'false']) checkTarget({ ...env, MARKETPLACE_ENABLED: flag });
+  for (const key of Object.keys(env)) assert.throws(() => checkTarget({ ...env, [key]: undefined }), key);
+  for (const [key, value] of Object.entries({
+    GITHUB_EVENT_NAME: 'workflow_dispatch', GITHUB_REF_TYPE: 'branch', GITHUB_REPOSITORY: 'other/ViChat',
+    GITHUB_REF_NAME: 'v9.9.9', GITHUB_REF: 'refs/heads/main', GITHUB_SHA: 'b'.repeat(40),
+    APPROVED_SHA: 'c'.repeat(40), MAIN_SHA: 'd'.repeat(40), REPOSITORY_VISIBILITY: 'private',
+    RELEASE_ENABLED: 'false', MARKETPLACE_ENABLED: 'yes'
+  })) assert.throws(() => checkTarget({ ...env, [key]: value }), key);
+  for (const props of [{ publisher: 'other' }, { name: 'codex-keys' }, { displayName: 'Example' }])
+    assert.throws(() => checkTarget(env, { ...manifest, ...props }));
 });

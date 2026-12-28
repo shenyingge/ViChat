@@ -10,7 +10,9 @@ function checkVersion(pkg, tag, marketplace) {
   if (tag !== undefined) assert.equal(tag, 'v' + pkg.version, 'Release tag must match package.json');
   if (marketplace) {
     assert.ok(tag, 'Marketplace publishing requires a version tag');
-    assert.ok(pkg.publisher && pkg.publisher !== 'localreview', 'Set the Marketplace publisher ID before publishing');
+    assert.equal(pkg.publisher, 'shenyingge', 'Unexpected Marketplace publisher');
+    assert.equal(pkg.name, 'vichat', 'Unexpected extension name');
+    assert.equal(pkg.displayName, 'ViChat', 'Unexpected Marketplace display name');
   }
 }
 
