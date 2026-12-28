@@ -1,8 +1,8 @@
 {
-  "name": "codex-keys",
+  "name": "vichat",
   "displayName": "ViChat",
-  "publisher": "localreview",
-  "version": "0.42.0",
+  "publisher": "shenyingge",
+  "version": "0.43.0",
   "private": true,
   "license": "MIT",
   "repository": {

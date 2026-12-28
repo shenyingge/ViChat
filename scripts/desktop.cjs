@@ -12,6 +12,7 @@ const options = process.argv.slice(3);
 const id = (pkg.publisher + '.' + pkg.name).toLowerCase();
 const inside = variant === 'insiders';
 const previous = options.find((arg) => arg.startsWith('--previous='))?.slice(11);
+const bridge = options.find(arg => arg.startsWith('--bridge='))?.slice(9);
 const reports = path.join(repo, 'reports');
 const env = Object.fromEntries(
   Object.entries(process.env).filter(([key]) => !key.startsWith('VSCODE_') && !key.startsWith('ELECTRON_'))
@@ -34,7 +35,7 @@ async function main() {
   assert.ok(['stable', 'insiders'].includes(variant), 'Choose stable or insiders.');
   for (const arg of options)
     assert.ok(
-      ['--minimum', '--local', '--install-only', '--zh'].includes(arg) || arg.startsWith('--previous='),
+      ['--minimum', '--local', '--install-only', '--zh'].includes(arg) || arg.startsWith('--previous=') || arg.startsWith('--bridge='),
       'Unexpected desktop option'
     );
   const minimum = options.includes('--minimum');
@@ -119,16 +120,16 @@ async function main() {
       current = install(archive, pkg.version);
     }
     if (options.includes('--install-only')) return;
-    function run(restore, pack) {
+    function run(restore, pack, migrate = false, restricted = false) {
       const args = [
         path.join(repo, 'scripts/smoke.cjs'),
         variant,
-        ...(restore ? ['--restore=' + restore] : [])
+        ...(restricted ? ['--restricted'] : migrate ? ['--bridge=' + path.resolve(bridge)] : restore ? ['--restore=' + restore] : [])
       ];
       note(
         execFileSync(process.execPath, args, {
           encoding: 'utf8',
-          timeout: 110000,
+          timeout: migrate ? 490000 : 110000,
           env: {
             ...env,
             VICHAT_TEST_INSTALLED: current.dir,
@@ -139,6 +140,8 @@ async function main() {
       );
     }
     run();
+    if (!minimum) run(null, null, false, true);
+    if (bridge) run(null, null, true);
     const pair = fs.mkdtempSync(path.join(root, 'windows-'));
     const exec = require('node:util').promisify(require('node:child_process').execFile);
     const windowsResult = await Promise.allSettled(

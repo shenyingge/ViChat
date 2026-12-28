@@ -32,6 +32,8 @@ With no recent chats, **Find the entry point** and **Review local changes** fill
 
 ### Choose a build
 
+**Upgrading from the development ID** — Save drafts and finish active turns. If you used `localreview.codex-keys` before 0.42.0, install the trusted 0.42.0 build under that same ID first. Export a local backup, disable the old extension, then reload before enabling `shenyingge.vichat`. Never enable both IDs together. Restore the backup, reload again and verify history before removing the original. If necessary, disable the new extension and re-enable the old one. In Insiders update only the ViChat entry in `enable-proposed-api`.
+
 | Feature | Stable | Insiders |
 | --- | --- | --- |
 | Sidebar chat, file links, Vim navigation | Yes | Yes |
@@ -39,7 +41,7 @@ With no recent chats, **Find the entry point** and **Review local changes** fill
 | Answer and file history | Hover, picker and Markdown document | Inline cards, code preview and follow-up when enabled |
 | Experimental API | None | Requires the editorInsets proposal for cards |
 
-The two packages share the extension ID `localreview.codex-keys`. Install one per profile. Installing the stable build in Insiders still uses the native UI. For the experimental build, install the Insiders VSIX, add the extension ID to the `enable-proposed-api` array in **Preferences: Configure Runtime Arguments**, then quit and restart Insiders. See the [VS Code proposal guide](https://code.visualstudio.com/api/advanced-topics/using-proposed-api). Keep any existing entries. Turn off `vichat.inlineComposer` to use native input while keeping supported answer cards.
+The two packages share the extension ID `shenyingge.vichat`. Install one per profile. Installing the stable build in Insiders still uses the native UI. For the experimental build, install the Insiders VSIX, add the extension ID to the `enable-proposed-api` array in **Preferences: Configure Runtime Arguments**, then quit and restart Insiders. See the [VS Code proposal guide](https://code.visualstudio.com/api/advanced-topics/using-proposed-api). Keep any existing entries. Turn off `vichat.inlineComposer` to use native input while keeping supported answer cards.
 
 ## Check the local tools
 

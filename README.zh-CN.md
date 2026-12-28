@@ -32,6 +32,8 @@ ViChat 通过本机命令行工具连接 Codex、Cursor 或 Antigravity。内置
 
 ### 选择安装包
 
+**从开发版迁移**　先保存草稿并结束对话。若原来的 `localreview.codex-keys` 低于 0.42.0，请先在原 ID 下安装可信的 0.42.0 过渡包。导出本地备份、停用旧扩展并重载，再启用 `shenyingge.vichat`。请勿同时启用两个 ID。恢复备份后再次重载，确认历史记录完整再移除旧版。需要回退时先停用新版，再重新启用旧版。在 Insiders 中仅替换 `enable-proposed-api` 里的 ViChat 条目。
+
 | 功能 | 稳定版 | Insiders 版 |
 | --- | --- | --- |
 | 侧栏聊天、文件链接、Vim 导航 | 支持 | 支持 |
@@ -39,7 +41,7 @@ ViChat 通过本机命令行工具连接 Codex、Cursor 或 Antigravity。内置
 | 回答与历史 | 悬浮提示、快速选择和 Markdown 文档 | 启用实验功能后可使用行内卡片、代码预览和追问 |
 | 实验接口 | 无需开启 | 行内卡片依赖 editorInsets |
 
-两个安装包共用扩展 ID `localreview.codex-keys`，同一配置文件请选择一个安装。在 Insiders 中安装稳定版仍然使用原生界面。要试用实验功能，请安装 Insiders 版 VSIX，在 **首选项：配置运行时参数** 中把扩展 ID 添加到 `enable-proposed-api` 数组，保留已有条目，然后完全退出并重新打开 Insiders。详见 [VS Code 实验接口指南](https://code.visualstudio.com/api/advanced-topics/using-proposed-api)。关闭 `vichat.inlineComposer` 后输入框改用原生评论框，支持行内卡片的环境仍可显示回答卡片。
+两个安装包共用扩展 ID `shenyingge.vichat`，同一配置文件请选择一个安装。在 Insiders 中安装稳定版仍然使用原生界面。要试用实验功能，请安装 Insiders 版 VSIX，在 **首选项：配置运行时参数** 中把扩展 ID 添加到 `enable-proposed-api` 数组，保留已有条目，然后完全退出并重新打开 Insiders。详见 [VS Code 实验接口指南](https://code.visualstudio.com/api/advanced-topics/using-proposed-api)。关闭 `vichat.inlineComposer` 后输入框改用原生评论框，支持行内卡片的环境仍可显示回答卡片。
 
 ## 检查本机工具
 

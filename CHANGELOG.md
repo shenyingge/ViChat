@@ -2,6 +2,10 @@
 
 **English** · [简体中文](CHANGELOG.zh-CN.md)
 
+## 0.43.0
+
+- Move to `shenyingge.vichat`. Export from the old ID before switching. See the migration note under the build options.
+
 ## 0.42.0
 
 - Export and restore local ViChat data from a trusted window, preserving existing entries and excluding permission grants.
