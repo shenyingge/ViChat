@@ -170,3 +170,62 @@ test('A delayed elevated mode decision cannot change another session', async () 
   );
   assert.equal(s.picking, false);
 });
+
+test('A reusable rule needs an unchanged trusted project through confirmation', async () => {
+  for (const change of ['none', 'trust', 'cwd', 'key', 'disk', 'hide', 'cancel']) {
+    const s = { cwd: process.cwd(), remote: 'cursor', agentName: 'Cursor', modeKey: 'same' };
+    const state = { current: s, panel: { visible: true }, serial: 1 };
+    const workspace = { isTrusted: true };
+    const memory = { key: () => 'same' };
+    const window = { showWarningMessage: async (_, info, once, always) => {
+      assert.match(info.detail, /sample rule/);
+      assert.ok(once && always);
+      if (change === 'trust') workspace.isTrusted = false;
+      if (change === 'cwd') s.cwd += '-changed';
+      if (change === 'key') s.modeKey = undefined;
+      if (change === 'disk') memory.key = () => 'different';
+      if (change === 'hide') state.panel.visible = false;
+      return change === 'cancel' ? undefined : always;
+    }};
+    const api = remotePermissions({ workspace, window }, memory, state);
+    const result = await api.approveRemote(s, {
+      toolCall: { title: 'Write', rawInput: { file: 'sample' } },
+      options: [{ kind: 'allow_once' }, { kind: 'allow_always', name: 'sample rule' }]
+    });
+    assert.equal(result, change === 'none' ? 'allow_always' : false);
+  }
+});
+
+test('Untrusted or incomplete approvals and ambiguous persistent rules do not open a dialog', async () => {
+  const current = { cwd: process.cwd(), modeKey: 'same' };
+  const state = { current, panel: { visible: true } };
+  const workspace = { isTrusted: true };
+  const api = remotePermissions({ workspace, window: { showWarningMessage: assert.fail } }, { key: () => 'same' }, state);
+  const toolCall = { title: 'Write' };
+  const once = { kind: 'allow_once' };
+  const rule = { kind: 'allow_always', name: 'sample' };
+  for (const request of [null, { toolCall }, { options: [once] }, { toolCall, options: [] },
+    { toolCall, options: [rule, rule] }, { toolCall: { title: ' ' }, options: [once] },
+    { toolCall: { title: 'x'.repeat(5001) }, options: [once] }]) {
+    assert.equal(await api.approveRemote(current, request), false);
+  }
+  workspace.isTrusted = false;
+  assert.equal(await api.approveRemote(current, { toolCall, options: [once] }), false);
+});
+
+test('Cursor confirmation accepts the original real directory only while the request remains active', async () => {
+  const fs = require('node:fs');
+  const cwd = process.cwd();
+  const current = { cwd, remote: 'cursor' };
+  const state = { current, panel: { visible: true }, serial: 1 };
+  const workspace = { isTrusted: true };
+  let active = true;
+  const window = { showWarningMessage: async (_, __, yes) => yes };
+  const api = remotePermissions({ workspace, window }, {}, state);
+  assert.equal(await api.confirmCursorTrust(current, cwd), fs.realpathSync.native(cwd));
+  window.showWarningMessage = async (_, __, yes) => { active = false; return yes; };
+  assert.equal(await api.confirmCursorTrust(current, cwd, () => active), undefined);
+  window.showWarningMessage = assert.fail;
+  workspace.isTrusted = false;
+  assert.equal(await api.confirmCursorTrust(current, cwd), undefined);
+});

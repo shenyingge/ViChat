@@ -124,3 +124,50 @@ test('A cancelled or untrusted command never uses a supplied backup path', async
   v.window.showWarningMessage = async () => undefined;
   for (const command of Object.values(commands)) await command('ignored');
 });
+
+test('An import exceeding the visible index limit stops before writing preferences or answers', async t => {
+  const { dest, next, file, row } = await fixture(t);
+  const full = Array.from({ length: 250 }, (_, i) => ({ ...row, id: 'acp:cursor:' + i }));
+  await next.update('vichat.acp.v1', full);
+  await assert.rejects(importBackup(dest, next, file), /Invalid or incomplete/);
+  assert.deepEqual(next.keys(), ['vichat.acp.v1']);
+  assert.deepEqual(next.get('vichat.acp.v1'), full);
+  assert.deepEqual(await store(dest).list('file:test'), []);
+});
+
+test('Backup dialogs enforce trust, local storage and idle sessions, then permit retry', async t => {
+  const { root, src, dest, state, next } = await fixture(t);
+  const file = { scheme: 'file', fsPath: path.join(root, 'new.vichat-backup') };
+  let busy = true;
+  const ctx = { subscriptions: [], globalState: state, globalStorageUri: { scheme: 'file', fsPath: src } };
+  const commands = {};
+  const events = [];
+  const v = {
+    workspace: { isTrusted: true },
+    commands: { registerCommand: (k, fn) => (commands[k] = fn) },
+    window: {
+      showOpenDialog: async () => [file], showSaveDialog: async () => file,
+      showWarningMessage: async (_, options, action) => {
+        if (options?.modal) return action;
+        events.push('wait');
+      },
+      showInformationMessage: () => events.push('done'),
+      showErrorMessage: () => events.push('error')
+    }
+  };
+  require('../src/sessions/backup-commands').register(v, ctx, () => busy);
+  const save = commands['vichat.exportBackup'];
+  await save();
+  busy = false;
+  file.scheme = 'remote';
+  await save();
+  await assert.rejects(fs.stat(file.fsPath), { code: 'ENOENT' });
+  file.scheme = 'file';
+  await save();
+  await save();
+  ctx.globalState = next;
+  ctx.globalStorageUri.fsPath = dest;
+  await commands['vichat.importBackup']();
+  assert.deepEqual(events, ['wait', 'wait', 'done', 'error', 'done']);
+  assert.deepEqual(await store(dest).list('file:test'), await store(src).list('file:test'));
+});

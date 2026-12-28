@@ -39,10 +39,13 @@ function remotePermissions({ workspace, window }, modeMemory, state) {
     if (now.isDirectory() && now.dev === target.dev && now.ino === target.ino) return real;
   }
   async function approveRemote(s, p) {
-    if (s !== state.current || !state.panel?.visible) return false;
+    if (!workspace.isTrusted || state.closed || s !== state.current || !state.panel?.visible) return false;
+    if (!Array.isArray(p?.options)) return false;
+    const cwd = s.cwd;
+    const modeKey = s.modeKey;
     const call = p.toolCall,
       detail = [call?.title, JSON.stringify(call?.rawInput || {})].filter(Boolean).join('\n');
-    if (!call?.title || detail.length > 5000) return false;
+    if (typeof call?.title !== 'string' || !call.title.trim() || detail.length > 5000) return false;
     const actions = new Map(),
       token = state.serial,
       view = state.panel;
@@ -52,7 +55,7 @@ function remotePermissions({ workspace, window }, modeMemory, state) {
     // Only the CLI can define a reusable allow-list rule. Do not infer one from tool text.
     const persistent =
       always.length === 1 &&
-      always[0].name &&
+      typeof always[0].name === 'string' && always[0].name.trim() &&
       workspace.isTrusted === true &&
       s.modeKey &&
       modeMemory.key(s) === s.modeKey;
@@ -73,6 +76,9 @@ function remotePermissions({ workspace, window }, modeMemory, state) {
       ...actions.keys()
     );
     if (
+      !workspace.isTrusted ||
+      s.cwd !== cwd ||
+      s.modeKey !== modeKey ||
       state.closed ||
       state.current !== s ||
       token !== state.serial ||
