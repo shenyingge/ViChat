@@ -48,7 +48,7 @@ jobs:
           package-manager-cache: false
       - run: npm ci --ignore-scripts
       - run: npm run test:ci
-      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: unit-${{ matrix.os }}-${{ matrix.node }}
@@ -100,7 +100,7 @@ jobs:
         run: npm run test:soak -- "$SOAK_SECONDS"
       - name: Audit dependencies
         run: npm audit --audit-level=high
-      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: coverage-and-stress
@@ -122,7 +122,7 @@ jobs:
       - run: npm ci --ignore-scripts
       - run: ./node_modules/.bin/playwright install --with-deps chromium
       - run: npm run test:ui
-      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: sidebar
@@ -151,7 +151,7 @@ jobs:
       - name: Hash the exact release candidates
         working-directory: dist
         run: sha256sum ./*.vsix > SHA256SUMS
-      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: vichat-packages
           path: |
@@ -209,7 +209,7 @@ jobs:
           VARIANT: ${{ matrix.variant }}
           EXTENDED: ${{ github.event_name == 'schedule' || github.event_name == 'workflow_dispatch' || github.ref_type == 'tag' }}
         run: xvfb-run -a -s '-screen 0 1366x900x24' bash scripts/desktop-linux.sh
-      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: desktop-${{ matrix.os }}-${{ matrix.variant }}
