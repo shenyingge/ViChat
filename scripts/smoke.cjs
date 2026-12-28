@@ -49,6 +49,9 @@ try {
   const args = [
     '--locale='+locale, '--disable-gpu', '--disable-crash-reporter',
     ...(process.platform==='linux'&&process.env.GITHUB_ACTIONS==='true'?['--no-sandbox','--disable-dev-shm-usage']:[]),
+    // Both extension hosts must keep rendering while the other window is active.
+    ...(restore ? ['--disable-renderer-backgrounding', '--disable-background-timer-throttling',
+      '--disable-backgrounding-occluded-windows'] : []),
     ...(direct?[]:['--wait']), '--verbose',
     '--user-data-dir='+at('profile'),'--extensions-dir='+at('extensions'),
     '--use-inmemory-secretstorage','--disable-extension=vscode.github-authentication',

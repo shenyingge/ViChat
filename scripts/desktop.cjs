@@ -18,6 +18,18 @@ const env = Object.fromEntries(
 );
 const windows = process.platform === 'win32';
 
+async function downloadEditor(version) {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await downloadAndUnzipVSCode({ version });
+    } catch (error) {
+      if (attempt === 3) throw error;
+      console.warn('VS Code download failed on attempt ' + attempt + ': ' + (error.message || String(error)));
+      await new Promise(resolve => setTimeout(resolve, 3000 * attempt));
+    }
+  }
+}
+
 async function main() {
   assert.ok(['stable', 'insiders'].includes(variant), 'Choose stable or insiders.');
   for (const arg of options)
@@ -40,7 +52,7 @@ async function main() {
         (inside ? ' - Insiders' : '') +
         '.app/Contents/MacOS/Code' +
         (inside ? ' - Insiders' : '')
-    : await downloadAndUnzipVSCode({ version });
+    : await downloadEditor(version);
   assert.ok(path.isAbsolute(exe) && fs.existsSync(exe), 'Missing VS Code executable.');
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'vi-install-'));
   fs.mkdirSync(reports, { recursive: true });
@@ -51,8 +63,8 @@ async function main() {
   };
   const profile = path.join(root, 'profile'),
     extensions = path.join(root, 'extensions');
+  const script = windows ? require('./windows-cli.cjs').windowsCliScript(exe) : undefined;
   const cli = (...args) => {
-    const script = path.resolve(path.dirname(exe), 'resources/app/out/cli.js');
     const command = windows ? exe : resolveCliPathFromVSCodeExecutablePath(exe);
     return execFileSync(
       command,
@@ -165,6 +177,6 @@ async function main() {
   }
 }
 main().catch((error) => {
-  console.error(error.message);
+  console.error(error.stack || String(error));
   process.exitCode = 1;
 });

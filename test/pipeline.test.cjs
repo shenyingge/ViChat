@@ -150,3 +150,24 @@ test('Offline soak is required on every build and allows longer scheduled runs',
   assert.deepEqual(workflow.on.workflow_dispatch.inputs.soak.options,['60','1800','7200']);
   assert.ok(jobs.quality['timeout-minutes']>120);
 });
+
+test('Windows installation uses the single CLI in a flat or versioned VS Code archive', t => {
+  const { windowsCliScript } = require('../scripts/windows-cli.cjs');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'vi cli '));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const exe = path.join(dir, 'Code - Insiders.exe');
+  function add(version) {
+    const file = path.join(dir, version, 'resources', 'app', 'out', 'cli.js');
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, '');
+    return file;
+  }
+  add('unrelated');
+  assert.throws(() => windowsCliScript(exe), /found 0/);
+  const flat = add('');
+  assert.equal(windowsCliScript(exe), flat);
+  const versioned = add('5333c1dd67');
+  assert.throws(() => windowsCliScript(exe), /found 2/);
+  fs.unlinkSync(flat);
+  assert.equal(windowsCliScript(exe), versioned);
+});

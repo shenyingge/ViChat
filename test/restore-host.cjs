@@ -40,10 +40,18 @@ exports.run = async () => {
     const key = mode.key({ remote: provider, cwd });
     const high = provider === 'cursor' ? 'agent' : 'auto';
     await globalState.update(key, high);
-    await v.commands.executeCommand('vichat.chat.focus');
-    const deadline = Date.now() + 12000;
+    // A background window can register the view before its container is visible.
+    const deadline = Date.now() + 30000;
+    let nextReveal = 0;
     while (!api.current || api.current.picking) {
-      if (Date.now() > deadline) throw Error('Startup timed out');
+      if (Date.now() > deadline) {
+        const stage = api.current ? 'connect to the fixture' : 'open the chat view';
+        throw Error(provider + ' did not ' + stage + ' (panel visible: ' + !!api.panel?.visible + ')');
+      }
+      if (!api.current && Date.now() >= nextReveal) {
+        await v.commands.executeCommand('vichat.chat.focus', { preserveFocus: true });
+        nextReveal = Date.now() + 1500;
+      }
       await new Promise((resolve) => setTimeout(resolve, 60));
     }
     const chat = api.current;
@@ -61,7 +69,7 @@ exports.run = async () => {
     if (pair) {
       fs.writeFileSync(path.join(pair, provider), String(process.pid), { flag: 'wx' });
       const other = path.join(pair, provider === 'cursor' ? 'antigravity' : 'cursor');
-      const limit = Date.now() + 25000;
+      const limit = Date.now() + 35000;
       while (!fs.existsSync(other)) {
         if (Date.now() > limit) throw Error('Second test window did not open');
         await new Promise((resolve) => setTimeout(resolve, 60));
