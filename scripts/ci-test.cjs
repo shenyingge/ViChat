@@ -68,7 +68,10 @@ for (let run = 1; run <= (stress ? 10 : 1); run++) {
   }
   const log = (result.stdout || '') + (result.stderr || '');
   fs.writeFileSync(path.join(reports, label + '.txt'), log);
-  if (result.error) throw result.error;
+  if (result.error) {
+    process.stderr.write(log);
+    throw result.error;
+  }
   if (!stress || result.status !== 0) process.stdout.write(log);
   if (result.status !== 0) throw Error(label + ' failed');
   if (!coverage && !/<testcase\b/.test(fs.readFileSync(path.join(reports, label + '.xml'), 'utf8')))

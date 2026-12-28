@@ -4,7 +4,8 @@ const assert=require('node:assert/strict');
 const path=require('node:path');
 const os=require('node:os');
 const fs=require('node:fs');
-const {Link,parseModels}=require('./fixtures/transport.cjs').loadTransport('acp');
+const { loadTransport, cleanUpTransport } = require('./fixtures/transport.cjs');
+const { Link, parseModels } = loadTransport('acp');
 const {RemoteChat}=require('../remote');
 const {Followups}=require('../followups');
 const {options}=require('../cli-options');
@@ -21,7 +22,7 @@ async function create(t,provider='antigravity',approve=async()=>false){
   const saved=[];
   const chat=new RemoteChat({provider,cwd:dir},()=>{},row=>saved.push(row),approve);
   chat.followups=new Followups(chat,()=>{},()=>{});
-  t.after(()=>{chat.close();fs.rmSync(dir,{recursive:true,force:true})});
+  cleanUpTransport(t, dir, chat);
   await chat.connectWithTrust();
   return {chat,saved};
 }
