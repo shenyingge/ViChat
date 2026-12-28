@@ -3,7 +3,7 @@
 [English](README.md) · **简体中文**
 
 <!-- repository-only -->
-[参与开发](CONTRIBUTING.zh-CN.md) · [测试](TESTING.zh-CN.md) · [隐私](PRIVACY.zh-CN.md) · [安全报告](SECURITY.zh-CN.md) · [发布指南](RELEASING.zh-CN.md) · [更新记录](CHANGELOG.zh-CN.md) · [MIT 许可证](LICENSE)
+[参与开发](CONTRIBUTING.zh-CN.md) · [测试](TESTING.zh-CN.md) · [发布指南](RELEASING.zh-CN.md) · [更新记录](CHANGELOG.zh-CN.md) · [MIT 许可证](LICENSE)
 <!-- end-repository-only -->
 
 在 VS Code 右侧与 AI 对话，直接从回答跳到源码对应行，再回到原来的会话。即使打开了另一个项目里的文件，ViChat 也会保留对话原来的工作目录。
@@ -12,17 +12,21 @@ ViChat 通过本机命令行工具连接 Codex、Cursor 或 Antigravity。内置
 
 切换界面语言会保留聊天内容、已保存回答和外部工具提供的原文。
 
-<!-- repository-only -->
 ![简体中文侧栏展示了可点击的源码行号和 TypeScript 查询示例。](docs/images/sidebar.zh-cn.png)
 
 *使用 ViChat 实际侧栏渲染的离线示例，未使用 AI 账号。*
 
+**安装稳定版**　商店上架后，在扩展视图搜索 `@id:shenyingge.vichat`。使用本地安装包时选择 **从 VSIX 安装…**。聊天需要至少一个本机客户端，单独阅读无需登录。服务商可能收取费用并按自己的政策处理数据。
+
+[数据与隐私](PRIVACY.zh-CN.md) · [安全报告](SECURITY.zh-CN.md)
+
+<!-- repository-only -->
 **无需登录即可验证通信。** 使用 Node.js 22.13 及以上的 22 版本或 Node.js 24，在源码目录执行 `node scripts/ci-test.cjs --mock` 即可，不需要安装依赖。要在编辑器中试用，可按文末说明构建 VSIX。单独使用阅读器无需 AI 服务。
 <!-- end-repository-only -->
 
 ## 在本地项目中试用
 
-1. 使用 1.120.0 或更高的 1.x 桌面版 VS Code。在扩展视图中选择 **从 VSIX 安装…**，选择稳定版安装包。文末有源码构建说明。
+1. 使用 VS Code 1.120.0 或更高的 1.x 桌面版。若从源码构建，请看文末说明。
 2. 安装并登录 [Codex CLI](https://developers.openai.com/codex/cli/)，确认 VS Code 能找到 `codex`。只用阅读器可以跳过这一步。
 3. 打开你信任的本地项目，运行 **ViChat: 打开右侧聊天**（`codexKeys.focus`），核对工作目录。Codex 侧栏默认只读。
 4. 试着提问「从项目入口开始，跟踪第一个请求如何到达处理函数。每一步都给出指向源码的 Markdown 链接，行号使用 #L42 这样的格式。」
@@ -44,6 +48,10 @@ ViChat 通过本机命令行工具连接 Codex、Cursor 或 Antigravity。内置
 两个安装包共用扩展 ID `shenyingge.vichat`，同一配置文件请选择一个安装。在 Insiders 中安装稳定版仍然使用原生界面。要试用实验功能，请安装 Insiders 版 VSIX，在 **首选项：配置运行时参数** 中把扩展 ID 添加到 `enable-proposed-api` 数组，保留已有条目，然后完全退出并重新打开 Insiders。详见 [VS Code 实验接口指南](https://code.visualstudio.com/api/advanced-topics/using-proposed-api)。关闭 `vichat.inlineComposer` 后输入框改用原生评论框，支持行内卡片的环境仍可显示回答卡片。
 
 ## 检查本机工具
+
+先在终端单独安装并登录选用的客户端。Codex 使用 `codex app-server`，Cursor 需要支持 ACP 的 `cursor-agent`，Antigravity 使用 `agy acp`。找不到工具时，检查下表中的本机路径并重载窗口。请勿将令牌填入路径设置。
+
+当前版本的自动通信测试由本机模拟进程完成，不会调用真实模型。CLI 和账号支持的模型、图片、工具权限及额度可能不同。
 
 在命令面板中运行 **ViChat: 检查本机工具**（`vichat.checkTools`），查看 ViChat 找到的实际可执行文件。选择工具可直接打开路径设置。此检查只读取文件信息，不运行工具、不检查登录状态，也不会发送问题。
 

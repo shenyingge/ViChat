@@ -3,7 +3,7 @@
 **English** · [简体中文](README.zh-CN.md)
 
 <!-- repository-only -->
-[Contribute](CONTRIBUTING.md) · [Test](TESTING.md) · [Privacy](PRIVACY.md) · [Security](SECURITY.md) · [Release guide](RELEASING.md) · [Changes](CHANGELOG.md) · [MIT license](LICENSE)
+[Contribute](CONTRIBUTING.md) · [Test](TESTING.md) · [Release guide](RELEASING.md) · [Changes](CHANGELOG.md) · [MIT license](LICENSE)
 <!-- end-repository-only -->
 
 Ask about code in the VS Code secondary side bar, jump from an answer to the exact lines in your editor, then return to the same conversation. ViChat keeps the chat’s working directory when you open a file in another project.
@@ -12,17 +12,21 @@ Use Codex, Cursor or Antigravity through their local command-line clients. The b
 
 Changing the interface language leaves chat messages, saved answers and text supplied by external tools in their original language.
 
-<!-- repository-only -->
 ![The English sidebar shows a sample answer with clickable source lines and a TypeScript query.](docs/images/sidebar.en.png)
 
 *The ViChat sidebar rendering an offline example. No provider account was used.*
 
+**Install Stable** — In the Extensions view, search for `@id:shenyingge.vichat` after the Marketplace release. For a downloaded package, choose **Install from VSIX…**. Use one local client for chat. The reader works without a login. Provider charges and data policies apply.
+
+[Data and privacy](PRIVACY.md) · [Report a security issue](SECURITY.md)
+
+<!-- repository-only -->
 **Try the communication tests without signing in.** With Node.js 22.13+ or 24, run `node scripts/ci-test.cjs --mock` in the source directory. It needs no installed dependencies. For an editor trial, build a VSIX below. The reader works without an AI service.
 <!-- end-repository-only -->
 
 ## Try it in a local project
 
-1. Use desktop VS Code 1.120.0 or later in the 1.x series. From the Extensions view, select **Install from VSIX…** and choose the stable package. To build from source, see the last section.
+1. Use desktop VS Code 1.120.0 or later in the 1.x series. To build from source, see the last section.
 2. Install and sign in to the [Codex CLI](https://developers.openai.com/codex/cli/). Check that `codex` is available to VS Code. You can skip this step for reading.
 3. Open a local folder you trust. Run **ViChat: Open Chat on the Right** (`codexKeys.focus`) and check the working directory. Codex starts in read-only mode by default.
 4. Ask “Trace the first request from the entry point to its handler. Link each step to the source using Markdown links ending in #L42 or a matching line number.”
@@ -44,6 +48,10 @@ With no recent chats, **Find the entry point** and **Review local changes** fill
 The two packages share the extension ID `shenyingge.vichat`. Install one per profile. Installing the stable build in Insiders still uses the native UI. For the experimental build, install the Insiders VSIX, add the extension ID to the `enable-proposed-api` array in **Preferences: Configure Runtime Arguments**, then quit and restart Insiders. See the [VS Code proposal guide](https://code.visualstudio.com/api/advanced-topics/using-proposed-api). Keep any existing entries. Turn off `vichat.inlineComposer` to use native input while keeping supported answer cards.
 
 ## Check the local tools
+
+Install and sign in to your chosen client in a terminal. Codex uses `codex app-server`, Cursor needs an ACP-capable `cursor-agent`, and Antigravity uses `agy acp`. If a client is missing, set its machine path below and reload. Keep tokens out of these settings.
+
+Automated communication tests for this version use local simulators. Available models, image support, tool permissions and quotas depend on the installed CLI and account.
 
 Run **ViChat: Check Local Tools** (`vichat.checkTools`) in the Command Palette. The picker shows which executable ViChat found. Select an entry to open its path setting. This check reads file information only. It does not run the tool, check credentials or send a prompt.
 

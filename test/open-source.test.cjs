@@ -36,7 +36,16 @@ test('Both VSIX variants keep license notices and exclude repository-only materi
       assert.deepEqual(fs.readFileSync(path.join(dir, name)), fs.readFileSync(path.join(root, name)));
     assert.ok(!fs.existsSync(path.join(dir, 'docs')));
     const readme = fs.readFileSync(path.join(dir, 'README.md'), 'utf8');
-    assert.doesNotMatch(readme, /repository-only|docs\/images|\]\([^)]*\.md(?:#|\))/);
+    assert.doesNotMatch(readme, /repository-only|\]\((?!https:\/\/|#)/);
+    for (const locale of ['en', 'zh-cn']) {
+      assert.ok(readme.includes('https://raw.githubusercontent.com/shenyingge/ViChat/v' +
+        pkg.version + '/docs/images/sidebar.' + locale + '.png'));
+    }
+    for (const page of ['PRIVACY', 'SECURITY']) {
+      for (const suffix of ['', '.zh-CN']) {
+        assert.ok(readme.includes('https://github.com/shenyingge/ViChat/blob/main/' + page + suffix + '.md'));
+      }
+    }
     assert.ok(readme.indexOf('Local backup and restore') < readme.indexOf('# Simplified Chinese'));
     assert.match(readme, /# Simplified Chinese[\s\S]*64 MiB/);
   }

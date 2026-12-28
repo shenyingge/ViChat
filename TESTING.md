@@ -78,6 +78,12 @@ Use `--local` for installed macOS apps or set `VICHAT_TEST_EXECUTABLE` to an abs
 
 Open the failing job first. Test artifacts are retained for seven days and include reports when available, plus a screenshot if a browser assertion fails. The package artifact is retained for 14 days. A package artifact can exist before desktop validation finishes. Wait for **ViChat verified** before using it.
 
+## Extension ID migration
+
+On extended Linux runs, a second checkout pins the 0.42.0 source at `2f17edbee6db16d9a8e496e77b1193b45c160f9f`. To repeat locally add `--bridge=/absolute/path/to/trusted/0.42.0/source` to the desktop command. The test runs code from that directory. Verify its revision first.
+
+A disposable development entry point launches each version separately against the same disk-backed VS Code profile. It checks export, import, reload, rollback and return, including preference persistence, the local answer store, exclusion of grants and no automatic prompt. Dialog behavior is tested separately. A separate Restricted Mode run leaves Workspace Trust enabled and verifies that the reader starts without chat or backup commands.
+
 ## Display languages
 
 Desktop checks use English by default. To test Simplified Chinese, set `VICHAT_TEST_ZH_PACK` to the absolute path of an existing VS Code `languagepacks.json` file referencing the installed Simplified Chinese language pack. Run both desktop checks again. They verify the actual host language, command titles, localized prompts and model labels restored from settings.

@@ -97,7 +97,7 @@ for (const variant of ['stable', 'insiders']) {
       assert.ok(doc.indexOf('**English**') < doc.indexOf('# Simplified Chinese'));
       assert.match(doc, /\]\(#simplified-chinese\)/);
       assert.match(doc, /# Simplified Chinese[\s\S]*\p{Script=Han}/u);
-      assert.doesNotMatch(doc, /\]\([^)]*\.md\)/);
+      assert.doesNotMatch(doc, /\]\((?!https:\/\/|#)/);
     }
     for (const file of ['THIRD_PARTY_NOTICES.txt', 'media/icon.png', 'package.nls.zh-cn.json',
       'l10n/bundle.l10n.zh-cn.json', 'vendor/jsonc-parser/LICENSE.md', 'cursor-usage.py']) {

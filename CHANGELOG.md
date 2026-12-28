@@ -5,6 +5,8 @@
 ## 0.43.0
 
 - Move to `shenyingge.vichat`. Export from the old ID before switching. See the migration note under the build options.
+- Reject pending approvals after a project directory or trust change.
+- Verify bundled assets and notices, Restricted Mode and cross-ID migration in a persistent profile.
 
 ## 0.42.0
 

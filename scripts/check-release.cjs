@@ -62,6 +62,16 @@ function checkDist() {
       files.filter(name => name.startsWith('extension/')).map(name => name.slice('extension/'.length)),
       name => execFileSync('unzip', ['-p', file, 'extension/' + name], { maxBuffer: 16 * 1024 * 1024 })
     );
+    const listing = unzip('-p',file,'extension/readme.md');
+    for (const locale of ['en', 'zh-cn']) {
+      assert.ok(listing.includes('https://raw.githubusercontent.com/shenyingge/ViChat/v' +
+        manifest.version + '/docs/images/sidebar.' + locale + '.png)'));
+    }
+    for (const page of ['PRIVACY', 'SECURITY']) {
+      for (const suffix of ['', '.zh-CN']) {
+        assert.ok(listing.includes('https://github.com/shenyingge/ViChat/blob/main/' + page + suffix + '.md)'));
+      }
+    }
     checkPackage(JSON.parse(unzip('-p',file,'extension/package.json')),variants[index]);
     console.log('Verified '+name);
   }
