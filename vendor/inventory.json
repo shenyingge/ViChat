@@ -1,0 +1,185 @@
+{
+  "noticesSha256": "0878251907dd49671b8b25465d25ceb77699ce95c2aa014a04ad6828991e2b32",
+  "packages": [
+    {
+      "name": "dompurify",
+      "version": "3.5.2",
+      "license": "(MPL-2.0 OR Apache-2.0)",
+      "integrity": "sha512-RvrJuC66vrhoj+qX7KJCM8b4831WYkav0NakRZhnAT283CIBYTfl87wAkqO6r9OPKJDoaNcMexNQRIDW94azOg==",
+      "files": {
+        "media/vendor/purify.min.js": {
+          "source": "dist/purify.min.js",
+          "sha256": "4393b00a2550753ce7ea2b54034f88d9a0759242af9d28c4315823ee52aaf4f9"
+        }
+      }
+    },
+    {
+      "name": "@highlightjs/cdn-assets",
+      "version": "11.13.0",
+      "license": "BSD-3-Clause",
+      "integrity": "sha512-MLjGCvvXhQmBPuCFA0UWl7FGwL8mAsHASG6XJ2PdEq2ZGy/bVwEZRejnUIWzvfbtxUFR0ULNYU0jaw6pHjYJPg==",
+      "files": {
+        "media/vendor/highlight.min.js": {
+          "source": "highlight.min.js",
+          "sha256": "06304a5de1d3fa5b5d4029e6036b083d061e9f023f27e1ee9cc03a504fa92aba"
+        }
+      }
+    },
+    {
+      "name": "jsonc-parser",
+      "version": "3.3.1",
+      "license": "MIT",
+      "integrity": "sha512-HUgH65KyejrUFPvHFPbqOY0rsFip3Bo5wb4ngvdi1EpCYWUQDC5V+Y7mZws+DLkr4M//zQJoanu1SP+87Dv1oQ==",
+      "files": {
+        "vendor/jsonc-parser/parser.js": {
+          "source": "lib/umd/impl/parser.js",
+          "sha256": "a35db1bfb9631dcba643fa42972e9ebe2a318b4de3cac239d29081577a43d688"
+        },
+        "vendor/jsonc-parser/scanner.js": {
+          "source": "lib/umd/impl/scanner.js",
+          "sha256": "581d82c4f1aa84b0605369c01f414fb0164ee462e03daa298cb960076a2a9e82"
+        },
+        "vendor/jsonc-parser/LICENSE.md": {
+          "source": "LICENSE.md",
+          "sha256": "c3a24c02d678e5f0711623dcf3ab3f243b273c2633f638a1fa8e35fb7c7f8e4d"
+        }
+      }
+    },
+    {
+      "name": "katex",
+      "version": "0.16.47",
+      "license": "MIT",
+      "integrity": "sha512-Eeo8Ys1doU1z+x8AZsPpQu+p/QcZBI5PeOo7QGQdy2x2m0MU/hYagBbGOmXwr5KVbEfVuWv9LpnQWeehogurjg==",
+      "files": {
+        "media/vendor/katex.min.css": {
+          "source": "dist/katex.min.css",
+          "sha256": "0289a02cf451a44dd73add683a09644252363871ac11713a647b732cee8b1ee3"
+        },
+        "media/vendor/auto-render.min.js": {
+          "source": "dist/contrib/auto-render.min.js",
+          "sha256": "e5372d199bcdae8b4de71d0f7ceba72a4ba12774a27c60a6f1f77d03b3228ee4"
+        },
+        "media/vendor/katex.min.js": {
+          "source": "dist/katex.min.js",
+          "sha256": "a29d2961d3146de5949d78ac7c1a9d93ae54955bad22a6db4fbe836e88e8bf48"
+        },
+        "media/vendor/fonts/KaTeX_AMS-Regular.woff2": {
+          "source": "dist/fonts/KaTeX_AMS-Regular.woff2",
+          "sha256": "0cdd387c9590a1a9f9794560022dbb59654a7d86f187aa0c81495ad42d3a7308"
+        },
+        "media/vendor/fonts/KaTeX_Caligraphic-Bold.woff2": {
+          "source": "dist/fonts/KaTeX_Caligraphic-Bold.woff2",
+          "sha256": "de7701e42cf1f4cf0b766c03fb27977207eee2f4fd5d76fa82188406da43ea4c"
+        },
+        "media/vendor/fonts/KaTeX_Caligraphic-Regular.woff2": {
+          "source": "dist/fonts/KaTeX_Caligraphic-Regular.woff2",
+          "sha256": "5d53e70ad607c2352162dec9e0923fb54ecdafaccbf604cd8dcf7d00facb989b"
+        },
+        "media/vendor/fonts/KaTeX_Fraktur-Bold.woff2": {
+          "source": "dist/fonts/KaTeX_Fraktur-Bold.woff2",
+          "sha256": "74444efd593c005e3f4573b44524704c0af0a937fe911cca9e94068d0d140d3f"
+        },
+        "media/vendor/fonts/KaTeX_Fraktur-Regular.woff2": {
+          "source": "dist/fonts/KaTeX_Fraktur-Regular.woff2",
+          "sha256": "51814d270d06ff0255dba0799994fa4d8c84d11f09951d47595f4abb1f3602dc"
+        },
+        "media/vendor/fonts/KaTeX_Main-Bold.woff2": {
+          "source": "dist/fonts/KaTeX_Main-Bold.woff2",
+          "sha256": "0f60d1b897938ec918c8ce073092411baf9438f6739465693ff18b0f9d20b021"
+        },
+        "media/vendor/fonts/KaTeX_Main-BoldItalic.woff2": {
+          "source": "dist/fonts/KaTeX_Main-BoldItalic.woff2",
+          "sha256": "99cd42a3c072d918f2f44984a807cf7aa16e13545fd0875fc07c6c65f99e715b"
+        },
+        "media/vendor/fonts/KaTeX_Main-Italic.woff2": {
+          "source": "dist/fonts/KaTeX_Main-Italic.woff2",
+          "sha256": "97479ca6cce906abc961ecac96faa5f9ca2e61b8e7670d475826bcdee9a7c267"
+        },
+        "media/vendor/fonts/KaTeX_Main-Regular.woff2": {
+          "source": "dist/fonts/KaTeX_Main-Regular.woff2",
+          "sha256": "c2342cd8b869e01752a9321dc17213fc40d4d04c79688c1d43f2cf316abd7866"
+        },
+        "media/vendor/fonts/KaTeX_Math-BoldItalic.woff2": {
+          "source": "dist/fonts/KaTeX_Math-BoldItalic.woff2",
+          "sha256": "dc47344dbb6cb5b655c8460d561f4df5f501b90c804ad3c6cec65fe322351ab1"
+        },
+        "media/vendor/fonts/KaTeX_Math-Italic.woff2": {
+          "source": "dist/fonts/KaTeX_Math-Italic.woff2",
+          "sha256": "7af58c5ec8f132a2ddde9027c6d7814decce4d3b822a11192a42a20e2e973264"
+        },
+        "media/vendor/fonts/KaTeX_SansSerif-Bold.woff2": {
+          "source": "dist/fonts/KaTeX_SansSerif-Bold.woff2",
+          "sha256": "e99ae51144bf1232efcc1bfe5add36262c6866b0faab24fa75740e1b98577a62"
+        },
+        "media/vendor/fonts/KaTeX_SansSerif-Italic.woff2": {
+          "source": "dist/fonts/KaTeX_SansSerif-Italic.woff2",
+          "sha256": "00b26ac825e2095056396e0553b8ac26d3f8ad158c3826e28b4c45b385c4714a"
+        },
+        "media/vendor/fonts/KaTeX_SansSerif-Regular.woff2": {
+          "source": "dist/fonts/KaTeX_SansSerif-Regular.woff2",
+          "sha256": "68e8c73ef42afd3ccec58bf0fba302cce448938e7fc020a5e31f8a952eee1342"
+        },
+        "media/vendor/fonts/KaTeX_Script-Regular.woff2": {
+          "source": "dist/fonts/KaTeX_Script-Regular.woff2",
+          "sha256": "036d4e95149b69ff9bcc0cd55771efeb25ffa3947293e69acd78d5ac328c684b"
+        },
+        "media/vendor/fonts/KaTeX_Size1-Regular.woff2": {
+          "source": "dist/fonts/KaTeX_Size1-Regular.woff2",
+          "sha256": "6b47c40166b6dbe21a5dfca7718413f2147fd2399be1ba605d8ad39cedf25dfe"
+        },
+        "media/vendor/fonts/KaTeX_Size2-Regular.woff2": {
+          "source": "dist/fonts/KaTeX_Size2-Regular.woff2",
+          "sha256": "d04c54219f9eaec6d4d4fd42dfb28785975a4794d6b2fc71e566b9cd6db842dd"
+        },
+        "media/vendor/fonts/KaTeX_Size3-Regular.woff2": {
+          "source": "dist/fonts/KaTeX_Size3-Regular.woff2",
+          "sha256": "73d591271b1604960cb10bb90fee021670af7297017e0e98480b332d11f51995"
+        },
+        "media/vendor/fonts/KaTeX_Size4-Regular.woff2": {
+          "source": "dist/fonts/KaTeX_Size4-Regular.woff2",
+          "sha256": "a4af7d414440a1c1790825cfb700cf9cf43b0f2c4b04f0ebc523011ad9853ec0"
+        },
+        "media/vendor/fonts/KaTeX_Typewriter-Regular.woff2": {
+          "source": "dist/fonts/KaTeX_Typewriter-Regular.woff2",
+          "sha256": "71d517d67827787cfabdf186914cc3358eda539e37931941f2b2fd4a21f68c0b"
+        }
+      }
+    },
+    {
+      "name": "markdown-it",
+      "version": "14.3.4",
+      "license": "MIT",
+      "integrity": "sha512-vUEFS8bf/dNIJm63whqq0fMbyOBtNkzyaph7AGs3TD5Mv7NHxWNw6FnG7lpHozWUVlG4gHKnZSI9ldUPDaDPHw==",
+      "files": {
+        "media/markdown-it.min.js": {
+          "source": "dist/markdown-it.min.js",
+          "sha256": "426f037d51c71dce3dd29950dba30ae7bcee2cb5440d9e5f0c9cf134abd1204d"
+        }
+      }
+    },
+    {
+      "name": "mermaid",
+      "version": "11.17.2",
+      "license": "MIT",
+      "integrity": "sha512-V6K3C8EBdEsPFZXSKMJe6ppQOENxuHARr9GvHX4hh47lAbhMRD9qf4oEK7LoaRQxULMa80/qt5gHO73aCleBBg==",
+      "files": {
+        "media/vendor/mermaid.min.js": {
+          "source": "dist/mermaid.min.js",
+          "sha256": "581ed7d74bd9048d0e3a91363927d72ef22942d7722546b27f7cc29e35390eb8"
+        }
+      }
+    },
+    {
+      "name": "unpdf",
+      "version": "1.9.1",
+      "license": "MIT",
+      "integrity": "sha512-nO1npM2kNyd4hj1fKzUVU6bvnWjDSxI97eycM/DgzI83dYyW+pNRI9NeMQVEfef8fI3Q06i9lkMeE1HxrQqKoA==",
+      "files": {
+        "pdfjs.mjs": {
+          "source": "dist/pdfjs.mjs",
+          "sha256": "c2f87dd77de627b118490ac9212a382b06e8c159cebf98185ef5403bcf729990"
+        }
+      }
+    }
+  ]
+}

@@ -52,3 +52,16 @@ test('Dependency reviews cover npm and Actions without auto-merge or custom regi
     assert.equal(u.directory, '/');
   }
 });
+
+test('The bundled inventory rejects additions, omissions and changed assets or notices', () => {
+  const { verifyVendor } = require('../scripts/check-vendor.cjs');
+  const names = ['THIRD_PARTY_NOTICES.txt', 'vendor/inventory.json',
+    ...require('../vendor/inventory.json').packages.flatMap(item => Object.keys(item.files))];
+  const read = name => fs.readFileSync(path.join(root, name));
+  verifyVendor(names, read);
+  assert.throws(() => verifyVendor([...names, 'media/vendor/new.js'], read), /file list changed/);
+  assert.throws(() => verifyVendor(names.slice(1), read), /file list changed/);
+  for (const file of ['THIRD_PARTY_NOTICES.txt', 'media/vendor/katex.min.js', 'pdfjs.mjs']) {
+    assert.throws(() => verifyVendor(names, name => name === file ? Buffer.alloc(0) : read(name)), /file changed/);
+  }
+});

@@ -1,3 +1,12 @@
+Bundled components
+
+vendor/inventory.json records the exact npm releases, archive integrity values,
+upstream paths and SHA-256 of the verbatim files in this distribution.
+The KaTeX release includes the WOFF2 fonts. Mermaid retains its embedded
+dependency notices. Highlight.js is distributed by @highlightjs/cdn-assets.
+The unpdf module includes PDF.js. The JSON parser license ships separately.
+The adapted Markdown preview keyboard code retains the FallenMax notice below.
+
 --- markdown-it ---
 Copyright (c) 2014 Vitaly Puzrin, Alex Kocharin.
 
@@ -775,7 +784,7 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
---- cdn-assets ---
+--- @highlightjs/cdn-assets (Highlight.js) ---
 BSD 3-Clause License
 
 Copyright (c) 2006, Ivan Sagalaev.

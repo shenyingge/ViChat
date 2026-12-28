@@ -53,6 +53,7 @@ function checkDocs(name, pkg) {
 function checkSource(repo) {
   const pkg = JSON.parse(read('package.json'));
   const lock = JSON.parse(read('package-lock.json')).packages[''];
+  require('./check-vendor.cjs').checkVendor();
   const owner = checkIdentity(pkg, repo);
   for (const key of ['name', 'version', 'license']) assert.equal(lock[key], pkg[key], key);
   assert.equal(pkg.license, 'MIT');

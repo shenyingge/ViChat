@@ -56,6 +56,10 @@ function checkDist() {
     assert.equal(unzip('-p',file,license).trim(),fs.readFileSync(path.join(__dirname,'../LICENSE'),'utf8').trim());
     assert.ok(files.includes('extension/THIRD_PARTY_NOTICES.txt'));
     assert.ok(files.includes('extension/vendor/jsonc-parser/LICENSE.md'));
+    require('./check-vendor.cjs').verifyVendor(
+      files.filter(name => name.startsWith('extension/')).map(name => name.slice('extension/'.length)),
+      name => execFileSync('unzip', ['-p', file, 'extension/' + name], { maxBuffer: 16 * 1024 * 1024 })
+    );
     checkPackage(JSON.parse(unzip('-p',file,'extension/package.json')),variants[index]);
     console.log('Verified '+name);
   }
