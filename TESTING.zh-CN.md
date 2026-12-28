@@ -48,13 +48,13 @@
 
 [GitHub Actions 工作流](.github/workflows/extension.yml)在分支推送、拉取请求、版本标签、手动运行和每周一北京时间 11:17 触发。选择 **Actions → Build and release ViChat → Run workflow** 可执行完整检查，不会发布。建议将 **ViChat verified** 设为分支合并的必需检查。
 
-| 任务 | 常规检查 | 手动、每周和版本标签额外执行 |
+| 任务 | 常规检查 | release/readiness、手动、每周和版本标签额外执行 |
 | --- | --- | --- |
 | 离线测试 | Ubuntu、Windows、macOS 运行 Node 22，Ubuntu 另跑 Node 24。生成 JUnit XML 和文本日志。 | 同一组系统和版本。 |
 | 质量检查 | 源码检查、ESLint、actionlint、离线高并发和持续负载测试、覆盖率、npm 依赖审计。高危及严重风险会阻止后续步骤。 | 连续十轮运行会话、存储、Codex 和 ACP 通信测试。 |
 | 侧栏 | Chromium 验证 360 种语言、宽度、权限、生成状态和模型状态组合，另测草稿与重连。 | 同一组浏览器检查。 |
 | 构建 | 一次构建两种 VSIX，检查清单、标签、压缩包结构和排除项，生成 SHA-256 校验值。 | 同样的检查。 |
-| 桌面 | Ubuntu 与 Windows 安装两个版本，macOS 安装稳定版。Ubuntu 在隔离宿主中加载安装后的文件，使用模拟 CLI。 | Ubuntu 加测中文界面、最低支持的稳定版。仓库存在较早发布版时执行安装升级、回退和再升级。 |
+| 桌面 | Ubuntu 与 Windows 安装两个版本，macOS 安装稳定版。Ubuntu 在隔离宿主中加载安装后的文件，使用模拟 CLI。 | Ubuntu 加测中文界面、旧 ID 迁移、最低支持的稳定版。仓库存在较早发布版时执行安装升级、回退和再升级。 |
 
 桌面测试使用 [VS Code 官方测试工具](https://code.visualstudio.com/api/working-with-extensions/testing-extension)下载应用，在 Linux 使用 [Xvfb 虚拟显示器](https://code.visualstudio.com/api/working-with-extensions/continuous-integration)。下载和依赖审计需要网络。工作流不发送 AI 提问，无需配置 AI 账号。下方真实测试需单独启动。Windows 通过 Node 启动模拟进程，跳过失效符号链接检查。在 macOS 或 Linux 上可执行 `VICHAT_TEST_NODE_FIXTURES=1 npm test` 验证这种启动方式。
 

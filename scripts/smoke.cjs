@@ -17,6 +17,9 @@ if (process.platform === 'win32') throw Error('The offline CLI fixture requires 
 const base = process.platform === 'darwin' && Buffer.byteLength(os.tmpdir()) > 68 ? '/tmp' : os.tmpdir();
 const root = fs.mkdtempSync(path.join(base,'vi-'));
 const at = (...parts) => path.join(root,...parts);
+// Electron helpers may finish writing logs just after the application exits.
+// Allow bounded retries for transient directory errors. Never suppress a final failure.
+const cleanup = dir => fs.rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
 try {
   for (const dir of ['profile/User','extensions','project/.vscode','extension','home']) {
     fs.mkdirSync(at(dir), {recursive:true});
@@ -26,7 +29,7 @@ try {
   for (const phase of phases) run(phase);
   function run(phase) {
     fs.rmSync(at('passed'), { force: true });
-    fs.rmSync(at('extension'), { recursive: true, force: true });
+    cleanup(at('extension'));
     fs.mkdirSync(at('extension'));
     const legacy = phase === 'export' || phase === 'rollback';
     const build = legacy ? require(path.resolve(bridge, 'scripts/package.cjs')).stage : stage;
@@ -114,5 +117,5 @@ try {
     console.log(fs.readFileSync(at('passed'),'utf8'));
   }
 } finally {
-  fs.rmSync(root,{recursive:true,force:true});
+  cleanup(root);
 }

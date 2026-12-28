@@ -179,3 +179,13 @@ test('Windows installation uses the single CLI in a flat or versioned VS Code ar
   fs.unlinkSync(flat);
   assert.equal(windowsCliScript(exe), versioned);
 });
+
+test('Release rehearsals select the extended desktop baseline without granting publication', () => {
+  assert.match(workflow.env.EXTENDED, /refs\/heads\/release\/readiness/);
+  for (const trigger of ['workflow_dispatch', 'schedule', 'tag']) assert.ok(workflow.env.EXTENDED.includes(trigger));
+  const bridge = jobs.desktop.steps.find(step => step.with?.path === '.bridge');
+  assert.equal(bridge.with.ref, '2f17edbee6db16d9a8e496e77b1193b45c160f9f');
+  assert.equal(bridge.if, "runner.os == 'Linux' && env.EXTENDED == 'true'");
+  assert.equal(jobs.quality.steps.find(step => step.run === 'npm run test:stress').if, "env.EXTENDED == 'true'");
+  assert.doesNotMatch(jobs.release.if, /EXTENDED|readiness/);
+});

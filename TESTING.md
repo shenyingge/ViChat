@@ -48,13 +48,13 @@ The desktop suite starts two separate disposable extension hosts, synchronizes t
 
 The [GitHub Actions workflow](.github/workflows/extension.yml) runs on branch pushes, pull requests, version tags, manual runs and Mondays at 03:17 UTC. To try the extended run without releasing, use **Actions → Build and release ViChat → Run workflow**. The recommended required check is **ViChat verified**.
 
-| Job | Routine checks | Additional checks on a manual run, schedule or tag |
+| Job | Routine checks | Additional checks on release/readiness, manual runs, schedules and tags |
 | --- | --- | --- |
 | Offline tests | Node 22 on Ubuntu, Windows and macOS. Node 24 on Ubuntu. JUnit XML and text logs. | Same matrix. |
 | Quality | Source checks, ESLint, actionlint, offline AI load and soak tests, coverage and an npm audit gate for high or critical advisories. | Ten runs of the conversation, session, Codex and ACP suites. |
 | Sidebar | Chromium exercises 360 combinations of locale, width, access level, generation status and model availability. It also checks drafts and reconnect behavior. | Same suite. |
 | Build | Package both variants once, validate the manifests, release tag, ZIP structure and file exclusions, and compute SHA-256 checksums. | Same checks. |
-| Desktop | Install both VSIX variants on Ubuntu and Windows and Stable on macOS. On Ubuntu, run the installed files in disposable VS Code hosts with local simulated CLIs. | On Ubuntu, test the Chinese UI, the minimum supported Stable release and binary upgrade, rollback and reinstallation if a previous release exists. |
+| Desktop | Install both VSIX variants on Ubuntu and Windows and Stable on macOS. On Ubuntu, run the installed files in disposable VS Code hosts with local simulated CLIs. | On Ubuntu, test the Chinese UI, old-ID migration, the minimum supported Stable release and binary upgrade, rollback and reinstallation if a previous release exists. |
 
 The desktop job downloads VS Code using the [VS Code test tooling](https://code.visualstudio.com/api/working-with-extensions/testing-extension) and uses [Xvfb for headless Linux](https://code.visualstudio.com/api/working-with-extensions/continuous-integration). Downloads and npm audit need network access. No job sends AI prompts or needs an AI account. Live provider tests below remain opt-in. Windows uses Node to launch simulated processes and skips the broken symbolic link check. Run `VICHAT_TEST_NODE_FIXTURES=1 npm test` on a POSIX host to exercise that launch method.
 
