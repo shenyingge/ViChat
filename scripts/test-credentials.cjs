@@ -11,4 +11,10 @@ function testCredentials(platform = process.platform) {
   ];
 }
 
-module.exports = { testCredentials };
+// Downloaded Electron builds lack a configured SUID helper on Actions Linux runners.
+// Keep both offline test launches consistent without affecting local workbenches.
+function hostedDisplayArgs(platform = process.platform, actions = process.env.GITHUB_ACTIONS) {
+  return platform === 'linux' && actions === 'true' ? ['--no-sandbox', '--disable-dev-shm-usage'] : [];
+}
+
+module.exports = { testCredentials, hostedDisplayArgs };

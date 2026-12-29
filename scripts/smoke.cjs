@@ -1,5 +1,5 @@
 'use strict';
-const { testCredentials } = require('./test-credentials.cjs');
+const { testCredentials, hostedDisplayArgs } = require('./test-credentials.cjs');
 // Launch a temporary Extension Development Host. The fixture never contacts an AI service.
 const fs = require('node:fs');
 const path = require('node:path');
@@ -75,7 +75,7 @@ try {
     const args = [
       '--disable-telemetry', '--disable-background-networking', '--disable-component-update',
       '--locale='+locale, '--disable-gpu', '--disable-crash-reporter',
-      ...(process.platform==='linux'&&process.env.GITHUB_ACTIONS==='true'?['--no-sandbox','--disable-dev-shm-usage']:[]),
+      ...hostedDisplayArgs(),
       // Both extension hosts must keep rendering while the other window is active.
       ...(restore ? ['--disable-renderer-backgrounding', '--disable-background-timer-throttling',
         '--disable-backgrounding-occluded-windows'] : []),

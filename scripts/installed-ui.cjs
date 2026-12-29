@@ -1,5 +1,5 @@
 'use strict';
-const { testCredentials } = require('./test-credentials.cjs');
+const { testCredentials, hostedDisplayArgs } = require('./test-credentials.cjs');
 const fs = require('node:fs');
 const path = require('node:path');
 const { execFileSync, spawnSync } = require('node:child_process');
@@ -30,7 +30,7 @@ function installedUI({ root, exe, cli, installed }) {
   Object.assign(env,{ HOME:at('home'), USERPROFILE:at('home'), VICHAT_INSTALL_PROBE:root,
     VICHAT_TEST_INSTALLED:installed, PATH:[root,path.dirname(process.execPath),'/usr/bin','/bin'].join(path.delimiter) });
   const result = spawnSync(exe, ['--user-data-dir='+at('profile'), '--extensions-dir='+at('extensions'),
-    ...testCredentials(),
+    ...testCredentials(), ...hostedDisplayArgs(),
     '--disable-workspace-trust','--disable-updates','--skip-welcome','--skip-release-notes','--new-window',
     '--disable-extension=vscode.git','--disable-extension=github.copilot-chat','--disable-extension=vscode.github',
     at('project')],
