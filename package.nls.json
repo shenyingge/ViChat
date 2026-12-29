@@ -6,7 +6,7 @@
   "cliPath": "Absolute path to the CLI executable. Leave empty for automatic discovery. Reload the window to restart existing connections.",
   "inlineAnswerLanguage": "Preferred language for selection answers. ui follows the VS Code display language. auto follows your question.",
   "inlineTimeout": "Maximum wait for an inline answer, in seconds.",
-  "description": "Chat with Codex, Cursor or Antigravity in the side bar. Use Vim keys to read replies, follow links to code and navigate Markdown previews.",
+  "description": "Chat with AI coding tools in the sidebar. Use Vim keys to read replies, jump to source lines and navigate Markdown previews.",
   "vichat.bind.ask.title": "ViChat · Editor · After Space · Ask about selection or current line",
   "vichat.bind.fileHistory.title": "ViChat · Editor · After Space · Show file Q&A history",
   "vichat.bind.focus.title": "ViChat · Editor · After Space · Focus ViChat on the right",

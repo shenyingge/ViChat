@@ -6,7 +6,7 @@
   "cliPath": "命令行工具的绝对路径。留空时自动查找。修改后重新加载窗口以重启已有连接。",
   "inlineAnswerLanguage": "选区回答的首选语言。ui 跟随 VS Code 显示语言，auto 跟随提问语言。",
   "inlineTimeout": "等待选区回答的最长时间，单位为秒。",
-  "description": "在侧栏与 Codex、Cursor 或 Antigravity 对话，使用 Vim 按键阅读回答、跳转到代码和浏览 Markdown 预览。",
+  "description": "在侧栏与 AI 编程工具对话，用 Vim 按键阅读回答、跳转到源码对应行和浏览 Markdown 预览。",
   "vichat.bind.ask.title": "ViChat · 编辑器 · 空格后 · 选区或当前行提问",
   "vichat.bind.fileHistory.title": "ViChat · 编辑器 · 空格后 · 当前文件问答历史",
   "vichat.bind.focus.title": "ViChat · 编辑器 · 空格后 · 聚焦右侧 ViChat",

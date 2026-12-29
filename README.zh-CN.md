@@ -6,9 +6,11 @@
 [参与开发](CONTRIBUTING.zh-CN.md) · [测试](TESTING.zh-CN.md) · [发布指南](RELEASING.zh-CN.md) · [更新记录](CHANGELOG.zh-CN.md) · [MIT 许可证](LICENSE)
 <!-- end-repository-only -->
 
-在 VS Code 右侧与 AI 对话，直接从回答跳到源码对应行，再回到原来的会话。即使打开了另一个项目里的文件，ViChat 也会保留对话原来的工作目录。
+ViChat 为 VS Code 和 VS Code Insiders 提供统一的 AI 编程对话侧栏。用键盘就能提问、从回答跳到源码对应行，再回到原来的会话。即使打开了另一个项目里的文件，ViChat 也会保留对话原来的工作目录。
 
-ViChat 通过本机命令行工具连接 Codex、Cursor 或 Antigravity。内置阅读器可以单独使用。界面默认英文，自动跟随 VS Code 的显示语言。中文环境使用简体中文，其他语言回退到英文。在命令面板运行 **配置显示语言**（Configure Display Language），按提示重启 VS Code 即可切换。命令 ID 和已保存的快捷键保持不变。
+ViChat 目前支持通过本机命令行客户端接入 **Codex、Cursor 和 Antigravity（agy）**，后续计划接入更多 AI 编程工具。无需安装 AI 客户端也能使用内置阅读器。
+
+界面默认英文，自动跟随 VS Code 的显示语言。中文环境使用简体中文，其他语言回退到英文。在命令面板运行 **配置显示语言**（Configure Display Language），按提示重启 VS Code 即可切换。命令 ID 和已保存的快捷键保持不变。
 
 切换界面语言会保留聊天内容、已保存回答和外部工具提供的原文。
 

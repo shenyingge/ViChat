@@ -6,9 +6,11 @@
 [Contribute](CONTRIBUTING.md) · [Test](TESTING.md) · [Release guide](RELEASING.md) · [Changes](CHANGELOG.md) · [MIT license](LICENSE)
 <!-- end-repository-only -->
 
-Ask about code in the VS Code secondary side bar, jump from an answer to the exact lines in your editor, then return to the same conversation. ViChat keeps the chat’s working directory when you open a file in another project.
+ViChat is a keyboard-driven chat interface for AI coding tools in VS Code and VS Code Insiders. Ask about code in the sidebar, jump from a reply to the exact lines in your editor, then return to the same conversation. ViChat keeps the chat’s working directory when you open a file in another project.
 
-Use Codex, Cursor or Antigravity through their local command-line clients. The built-in reader also works on its own. ViChat follows the VS Code display language. The interface defaults to English and uses Simplified Chinese in Chinese locales. Run **Configure Display Language** in the Command Palette and restart VS Code when prompted. Command IDs and saved shortcuts stay the same.
+ViChat currently supports **Codex, Cursor and Antigravity (agy)** through their local command-line clients. Support for more AI coding tools is planned. The built-in reader works without an AI client.
+
+ViChat follows the VS Code display language. The interface defaults to English and uses Simplified Chinese in Chinese locales. Run **Configure Display Language** in the Command Palette and restart VS Code when prompted. Command IDs and saved shortcuts stay the same.
 
 Changing the interface language leaves chat messages, saved answers and text supplied by external tools in their original language.
 
