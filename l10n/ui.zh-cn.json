@@ -1,4 +1,8 @@
 {
+  "Could not open the ViChat panel. ": "无法打开 ViChat 面板。",
+  "Next": "下一条",
+  "Press Esc in the input to use single-letter chat shortcuts.": "在输入框按 Esc 进入阅读模式，再使用单字母聊天快捷键。",
+  "Full access now requires confirmation. Review the draft and send again.": "完全访问现在需要确认。请检查草稿并重新发送。",
   "Restore missing data": "恢复缺失的数据",
   "Create backup": "创建备份",
   "Only restore a trusted local backup. Close other windows first. Existing entries are kept. No permissions are granted.": "仅恢复可信的本地备份。请先关闭其他窗口。已有记录将保留，不授予任何权限。",
@@ -38,7 +42,8 @@
   "A response is already in progress. Try again shortly.": "正在生成，请稍后再发。",
   "Access": "访问权限",
   "Access for this question": "权限 · 仅本次",
-  "Add IDE context": "添加 IDE 上下文",
+  "Attach selection or active file": "附加选中内容或当前文件",
+  "No reply recorded": "没有回复记录",
   "Add a local folder to ViChat": "添加到 vichat 本地目录",
   "Add and switch": "添加并切换",
   "Add attachments or context": "添加附件或上下文",
@@ -412,5 +417,11 @@
   "{0} CLI not found. Run ViChat: Check Local Tools or set {1}.": "找不到 {0} CLI。请运行 ViChat: 检查本机工具，或设置 {1}。",
   "” or shares its prefix.": "」重复或存在前缀冲突",
   "✓ Current": "✓ 当前",
-  "✓ Current  ": "✓ 当前  "
+  "✓ Current  ": "✓ 当前  ",
+  "Read files. Requests for extra access are denied without a prompt.": "只能读取文件。额外权限请求将直接拒绝，不会弹窗。",
+  "Edits in this folder need no prompt. Codex asks before leaving the sandbox or requesting more permissions.": "修改当前目录内的文件无需确认。Codex 申请超出沙箱范围的操作或额外权限时会询问。",
+  "Workspace access does not cover these permissions. Approval lasts only for the current turn.": "工作区权限不包括以下额外权限。允许后仅在本轮对话中有效。",
+  "Workspace access does not cover this action. Approval applies only to this request.": "此操作超出工作区权限范围。允许后仅对本次请求有效。",
+  "Next message paused. Check the model settings. ": "下一条消息已暂停，请检查模型设置。 ",
+  "The CLI paused this tool call. Allow once approves only this action. Cancel denies it.": "命令行工具正在等待确认。允许一次仅批准当前操作，取消则拒绝。"
 }

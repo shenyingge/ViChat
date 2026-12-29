@@ -63,9 +63,18 @@ exports.run = async function () {
     editor.selection = new v.Selection(0,0,0,5);
     const findComment = () => v.workspace.textDocuments.find(d=>d.uri.scheme==='comment'&&d.uri.authority==='vichat.ask');
     const insiders = !!ext.packageJSON.enabledApiProposals;
-    await v.commands.executeCommand('vichat.explain');
+    let ready=false;
+    const inset = require(path.join(ext.extensionPath, 'inset.js'));
+    const original=inset.mount;
+    if(insiders)inset.mount=(session,...args)=>{
+      const ok=original(session,...args);
+      assert.ok(ok&&!session.inset.docked);
+      session.inset.webview.onDidReceiveMessage(m=>{if(m.type==='ready')ready=true});
+      return ok;
+    };
+    try{await v.commands.executeCommand('vichat.explain')}finally{inset.mount=original}
     if(insiders){
-      await wait(1100);
+      await until(()=>ready,'the authorized editor inset');
       assert.ok(!findComment());
       await v.commands.executeCommand('vichat.askDismiss');
     }else{

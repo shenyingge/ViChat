@@ -9,7 +9,7 @@ const reports = path.join(base, 'reports');
 function template(lang) {
   const t = require(base + '/localization').translator(lang);
   const boot =
-    'window.messages=[];window.acquireVsCodeApi=()=>({postMessage:m=>messages.push(m)});window.show=m=>dispatchEvent(new MessageEvent("message",{data:m}));window.state={type:"state",key:"abc",title:"Sample",cwd:"/test/sample-project",rows:[],composer:{access:"read",model:"test",files:[],effort:"high",models:[{id:"test",name:"Sample Model",efforts:["high"],tiers:[]}]}};';
+    'window.messages=[];window.acquireVsCodeApi=()=>({postMessage:m=>messages.push(m)});window.show=m=>dispatchEvent(new MessageEvent("message",{data:m}));window.state={type:"state",key:"abc",title:"Sample",cwd:"/test/sample-project",rows:[],composer:{tools:[{id:"codex",name:"Codex"},{id:"cursor",name:"Cursor"},{id:"antigravity",name:"Antigravity"},{id:"other",name:"Another tool"}],access:"read",model:"test",files:[],effort:"high",models:[{id:"test",name:"Sample Model",efforts:["high"],tiers:[]}]}};';
   const html = t
     .html(fs.readFileSync(base + '/chat.html', 'utf8'))
     .replaceAll('%%MEDIA%%', '/media')
@@ -31,6 +31,10 @@ async function exercise(page) {
   for (const lang of ['en', 'zh-cn']) {
     await page.goto('https://sidebar.test/?lang=' + lang);
     await page.setViewportSize({ width: 260, height: 575 });
+    await page.locator('#modelPicker').click();
+    assert.equal(await page.locator('#picker [data-config="agent"]').count(), 4);
+    await page.locator('#picker [data-value="other"]').click();
+    assert.ok(await page.evaluate(() => messages.some((m) => m.type === 'agent' && m.value === 'other')));
     await page.locator('#traceProject').click();
     const prompt = await page.locator('textarea').inputValue();
     if (
@@ -116,6 +120,29 @@ async function exercise(page) {
       return { stream, final };
     });
     assert.deepEqual(checks, { stream: true, final: true });
+    await page.evaluate(() => {
+      show({ ...state, reason: 'switch', busy: true, turn: 8,
+        composer: { ...state.composer, models: [...state.composer.models, { id: 'second', name: 'Second', efforts: [] }] }
+      });
+    });
+    assert.ok(await page.locator('#accessPicker').isDisabled());
+    assert.ok(await page.locator('#attach').isDisabled());
+    await page.locator('#modelPicker').click();
+    assert.equal(await page.locator('#picker [data-config="agent"]').count(), 0);
+    await page.locator('#picker [data-value="second"]').click();
+    assert.ok(await page.evaluate(() => messages.some((m) => m.type === 'model' && m.value === 'second')));
+    await page.evaluate(() => {
+      show({ ...state, reason: 'switch', composer: { ...state.composer, hasImage: true,
+        files: [{ name: 'test.png', id: 'image', kind: 'Image', size: 200 }] } });
+    });
+    await page.locator('textarea').fill('');
+    assert.equal(await page.locator('#go').evaluate((b) => b.classList.contains('empty')), false);
+    await page.locator('#go').click();
+    assert.ok(await page.evaluate(() => messages.some((m) => m.type === 'send' && m.value === '')));
+    await page.evaluate(() => show({ ...state, reason: 'switch' }));
+    await page.locator('textarea').press('Enter');
+    assert.equal(await page.evaluate(() => messages.filter((m) => m.type === 'send' && !m.value).length), 1);
+    await checkRemoteSidebar(page, lang);
     for (const width of [220, 240, 260, 280, 300, 320, 336, 360, 390, 400, 420, 421, 425, 480, 540]) {
       await page.setViewportSize({ width, height: 570 });
       for (const access of ['write', 'full', 'read'])
@@ -149,6 +176,62 @@ async function exercise(page) {
     }
   }
   return { errors, results, count };
+}
+
+async function checkRemoteSidebar(page, lang) {
+  const image = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=';
+  await page.evaluate(() => show({ ...state, reason:'switch', composer:{ ...state.composer,
+    files:[{id:'tmp', name:'receipt.png', size:72, preview:true}], hasImage:true } }));
+  await page.locator('.draftImage .chip').click();
+  assert.ok(await page.evaluate(() => messages.some(m => m.type === 'draftImage' && m.id === 'tmp')));
+  const preview = (id, url) => page.evaluate(({id,url}) =>
+    show({type:'draftImage',key:state.key,id,url,name:'receipt.png'}),{id,url});
+  await preview('stale',image);
+  await preview('tmp','https://example.invalid/photo.png');
+  assert.ok(!(await page.locator('#preview').isVisible()));
+  await preview('tmp',image);
+  await page.waitForFunction(() => document.querySelector('#display img')?.naturalWidth === 1);
+  await page.keyboard.press('Escape');
+  await page.waitForFunction(() => !document.querySelector('#display img'));
+  await page.locator('.draftImage button:last-child').click();
+  assert.ok(await page.evaluate(() => messages.some(m => m.type === 'remove' && m.id === 'tmp')));
+  for (const width of [267,342]) {
+    await page.setViewportSize({width,height:620});
+    await page.evaluate(() => {
+      show({ ...state, busy:true, reason:'switch', draft:'Keep this draft', turn:9,
+        rows:[{id:'pending',modelName:'Gemini Neon',question:'Test question',text:'Partial answer'}],
+        queue:[{id:'a',text:'This is a long follow-up. '.repeat(10)}],
+        composer:{...state.composer,agent:'antigravity',agentName:'Antigravity',nextTurn:true,
+          model:'m0',models:Array.from({length:14},(_,i)=>({id:'m'+i,name:'Gemini Carbon '+i,efforts:[]})),
+          cliOptions:[{id:'thought_level',category:'thought_level',currentValue:'low',
+            options:[{value:'low',name:'Low'},{value:'high',name:'High'}]}]} });
+    });
+    for (const selector of ['#nextTurn','#effortText','.queueTag']) {
+      assert.ok(await page.locator(selector).isVisible());
+      assert.equal(/\p{Script=Han}/u.test(await page.locator(selector).innerText()),lang==='zh-cn');
+    }
+    assert.equal(await page.locator('.turnModel').innerText(),'Gemini Neon');
+    assert.match(await page.locator('#modelText').textContent(),/Gemini Carbon/);
+    assert.equal(await page.locator('#modelText .providerName').isVisible(),width>300);
+    assert.match(await page.locator('#modelPicker').getAttribute('aria-label'),/Antigravity/);
+    await page.locator('#modelPicker').click();
+    await page.waitForFunction(() => document.querySelector('#picker.more'));
+    const picker = await page.locator('#picker').boundingBox();
+    assert.ok(picker.y >= 0 && picker.y + picker.height <= (await page.locator('.composer').boundingBox()).y);
+    await page.locator('#picker').evaluate(el => {el.scrollTop = el.scrollHeight});
+    await page.waitForFunction(() => !document.querySelector('#picker.more'));
+    await page.keyboard.press('Escape');
+    await page.keyboard.press('Escape');
+    await page.keyboard.press('Shift+?');
+    await page.waitForFunction(() => document.querySelector('#shortcutList.more'));
+    assert.ok(await page.locator('#readHint').isVisible());
+    assert.ok((await page.locator('.shortcutRow kbd').filter({hasText:'Ctrl+Tab'}).first().boundingBox()).height < 28);
+    await page.keyboard.press('Escape');
+  }
+  await page.evaluate(() => show({ ...state,reason:'switch' }));
+  assert.ok(!(await page.locator('#nextTurn').isVisible()));
+  await preview('tmp',image);
+  assert.ok(!(await page.locator('#preview').isVisible()));
 }
 
 async function preview(page, lang) {

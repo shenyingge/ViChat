@@ -194,6 +194,7 @@
   "Other chats": "其他聊天",
   "Page down / up": "向下 / 向上翻页",
   "Panel ···": "面板 ···",
+  "Queued": "排队中",
   "Paused": "已暂停",
   "Permissions managed by ": "权限由 ",
   "Pin project": "置顶项目",
@@ -344,5 +345,7 @@
   "s without updates. Keep waiting or stop.": " 秒无更新，可继续等待或停止",
   "tool switch model": "工具 切换模型",
   "top bottom": "顶部 底部",
-  "↑ ↓ Select · Enter Switch · Esc Back": "↑ ↓ 选择 · Enter 切换 · Esc 返回"
+  "↑ ↓ Select · Enter Switch · Esc Back": "↑ ↓ 选择 · Enter 切换 · Esc 返回",
+  "Changes apply to the next message. The current reply keeps its model.": "新设置从下一条消息生效，当前回复继续使用原模型。",
+  "Next message · ": "下一条消息 · "
 }

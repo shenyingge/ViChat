@@ -55,7 +55,8 @@ async function main() {
         (inside ? ' - Insiders' : '')
     : await downloadEditor(version);
   assert.ok(path.isAbsolute(exe) && fs.existsSync(exe), 'Missing VS Code executable.');
-  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'vi-install-'));
+  const temp = process.platform === 'darwin' ? '/tmp' : os.tmpdir();
+  const root = fs.realpathSync(fs.mkdtempSync(path.join(temp, 'vi-install-')));
   fs.mkdirSync(reports, { recursive: true });
   const report = path.join(reports, 'desktop-' + variant + '.txt');
   const note = (line) => {
@@ -120,6 +121,8 @@ async function main() {
       current = install(archive, pkg.version);
     }
     if (options.includes('--install-only')) return;
+    require('./installed-ui.cjs').installedUI({ root, exe, cli, installed:current.dir });
+    note('Ordinary VSIX install passed without API flags: composer, offline answer card, follow-up and file history.');
     function run(restore, pack, migrate = false, restricted = false) {
       const args = [
         path.join(repo, 'scripts/smoke.cjs'),

@@ -172,3 +172,26 @@ test('Delayed Codex history cannot overwrite a new draft or a different chat', a
     assert.equal(discarded, interrupt === 'load');
   }
 });
+
+test('Turn metadata is bounded, scoped to its transcript and contains no attachment bytes or text', (t) => {
+  const { open, row } = setup(t);
+  const turns = require('../src/sessions/turn-info');
+  const chat = row(8);
+  const entry = { question: 'secret question', text: 'private response', durationMs: 104,
+    files: [{name:'private filename', url:'private bytes'}] };
+  let info = [];
+  for (let index = 0; index < 34; index++)
+    info = turns.remember(info, chat.id, index, entry, index === 33 ? 'stopped' : 'denied');
+  assert.equal(info.length, 32);
+  assert.ok(open().save({ ...chat, turnInfo: info.map(x => ({...x, raw:entry})) }));
+  const stored = open().list()[0].turnInfo;
+  assert.deepEqual(stored, info);
+  assert.doesNotMatch(JSON.stringify(stored), /secret|private/);
+  assert.equal(turns.lookup(stored, chat.id, 33, entry).status, 'stopped');
+  assert.equal(turns.lookup(stored, chat.id, 32, entry).ms, 104);
+  assert.equal(turns.lookup(stored, chat.id, 0, entry), undefined);
+  assert.equal(turns.lookup(stored, row(9).id, 33, entry), undefined);
+  assert.equal(turns.lookup(stored, chat.id, 33, {...entry, text:'changed'}), undefined);
+  assert.equal(turns.lookup(stored, chat.id, 33, {...entry, files:[]}), undefined);
+  assert.deepEqual(turns.clean([{}, null, {key:'invalid', ms:2}, {key:'f'.repeat(64),ms:-1}]), []);
+});

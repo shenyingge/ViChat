@@ -3,7 +3,7 @@ const host=acquireVsCodeApi(),el=id=>document.getElementById(id);
 const box=el('historyBox'),filter=el('filter'),list=el('records'),pane=el('detail');
 let keys={},items=[],visible=[],index=0,detail,focusEpoch=0;
 for(const event of ['keydown','pointerdown','input'])window.addEventListener(event,()=>focusEpoch++,true);
-const send=(type,data={})=>host.postMessage({type,...data});
+const send=(type,data={})=>host.postMessage({type,...data,session:document.documentElement.dataset.session});
 const root=document.documentElement;
 const measure=new IntersectionObserver(([entry])=>{
   const {x,width}=entry.intersectionRect;

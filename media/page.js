@@ -13,7 +13,7 @@ const history=historyView(send,()=>{if(!$('#threads').open)(editing?input:main).
 const rich=richView(send,node),compose=composeView(send),usage=usageView(send,node);
 const renderAnswer=answerRenderer({node,send,rich,stopFollowing:()=>{follow=false}});
 const anchorSelector='a[data-path],a[data-url]';
-let key,busy=false,follow=true,chosen,choices=[],prefix='',queued,editing=false;
+let key,hasImage=false,busy=false,follow=true,chosen,choices=[],prefix='',queued,editing=false;
 let enter='enter',queueMode='queue',turn;
 const positions=chatPositions(128);
 function send(type,data={}){host.postMessage({type,key,...data})}
@@ -98,7 +98,7 @@ function actionIcon(type,name,label,title=label){
 }
 function updateRow(item,r,latest=false,remote=false){
   const live=r.id==='pending';
-  const heading=JSON.stringify([r.question,r.files,latest,r.id,latest&&remote]);
+  const heading=JSON.stringify([r.question,r.files,r.modelName,latest,r.id,latest&&remote]);
   if(!item.answer||item.heading!==heading){
     item.heading=heading;item.replaceChildren();
     if(r.question)item.append(node('div','question',r.question));
@@ -113,6 +113,7 @@ function updateRow(item,r,latest=false,remote=false){
       }
       item.append(tools);
     }
+    if(r.modelName)item.append(node('div','turnModel',r.modelName));
     item.progress=node('div','progress-area','');
     item.answer=node('div','answer','');
     item.tail=node('div','answer-tail','');
@@ -193,10 +194,17 @@ function paint(m){
     if(!$('#preview').open&&!document.activeElement?.closest?.('form'))(editing?input:main).focus({preventScroll:true});
     return;
   }
+  if(m.type==='draftImage'&&m.key===key){
+    const active=[...document.querySelectorAll('#files .chip:enabled')].some(b=>b.dataset.imageId===m.id);
+    if(active&&!busy&&!document.querySelector('dialog[open]'))rich.draftImage(m);
+    return;
+  }
   if(m.type==='preview'&&m.key===key)return rich.preview(m);
   if(m.type!=='state')return;
   stream.clear();
   $('footer').hidden=false;compose.draw(m);usage.select(m.composer?.agent||'codex',m.composer?.model);
+  const previewId=$('#display .draftPreview')?.dataset.imageId;
+  if(previewId&&(m.busy||!m.composer?.files?.some(f=>f.id===previewId)))$('#preview').close();
   rich.forms(m.busy?m.requests||[]:[],m.key);
   const change=m.key!==key;
   if(change)cancelCycle();
@@ -212,23 +220,22 @@ function paint(m){
   }
   const oldIndex=links().indexOf(chosen),oldTop=main.scrollTop,oldHeight=main.scrollHeight;
   const wasFirst=rows.firstElementChild?.dataset.id;
-  busy=m.busy;turn=m.turn;enter=m.enter||'enter';queueMode=m.queueMode||'queue';
+  busy=m.busy;hasImage=!!m.composer?.hasImage;turn=m.turn;enter=m.enter||'enter';queueMode=m.queueMode||'queue';
   $('#running').hidden=!busy&&!m.externalBusy;
   $('#stop').hidden=!busy;
   $('#recall').hidden=!busy;
   $('#recall').disabled=!!m.recalling;
-  $('#recall').setAttribute('aria-label',m.recalling?viText("Undoing…"):viText("Undo"));
+  $('#recall').setAttribute('aria-label',m.recalling?viText("Undoing…"):$('#recall').title);
   const queue=$('#queue');
   if(queue.signature!==JSON.stringify([busy,!!m.writerBusy,!!m.deliveryUnknown,m.queue])){
     queue.signature=JSON.stringify([busy,!!m.writerBusy,!!m.deliveryUnknown,m.queue]);queue.replaceChildren();
     for(const item of m.queue||[]){
       const row=node('div','queued',''),label=node('span','queuedText',item.text);
       label.title=item.text;
-      row.append(label);
-      if(item.paused)row.append(node('small','pausedTag',viText("Paused")));
+      row.append(node('small',item.paused?'pausedTag':'queueTag',item.paused?viText("Paused"):viText("Queued")),label);
       for(const [type,glyph,label,title] of [
         ['sendQueued',busy?'steer':'up',busy?viText("Steer now"):viText("Send")],
-        ['takeQueued','undo',viText("Withdraw queued message"),viText("Return to input")],
+        ['takeQueued','edit',viText("Withdraw queued message"),viText("Return to input")],
         ['removeQueued','close',viText("Remove"),viText("Remove from queue")]
       ]){
         const b=actionIcon(type,glyph,label,title);
@@ -305,7 +312,7 @@ function hint(source=false){
   help(viText("Press a yellow letter to open · Esc Cancel"));
 }
 const {updateInput,submit}=messageInput({
-  $,input,send,state:()=>({busy,queueMode,turn}),afterSubmit:()=>{mode(true);follow=true}
+  $,input,send,state:()=>({busy,queueMode,turn,hasImage}),afterSubmit:()=>{mode(true);follow=true}
 });
 input.addEventListener('focus',()=>{editing=true;clearHints();help()});
 main.addEventListener('click',e=>{
@@ -428,7 +435,7 @@ const groups=()=>[
     [viText("Switch project and keep tool"),label('projects'),viText("directory workspace")],[viText("Toggle favorite in project list"),'p',viText("pin favorite")],
     [viText("Start a chat"),'⌘ N',viText("cmd+n new chat")],
     [viText("Switch agent"),label('agent'),viText("tool switch model")],
-    ['Codex',label('agent')+'1',viText("Switch tool")],['Cursor',label('agent')+'2',viText("Switch tool")],['Antigravity',label('agent')+'3',viText("Switch tool")]
+    ...Array.from($('#agent').options).slice(0,9).map((tool,index)=>[tool.text,label('agent')+(index+1),viText("Switch tool")])
   ]],
   [viText("Reading and typing"),[
     [viText("Enter read mode"),'Esc',viText("Leave insert mode")],[viText("Resume typing"),label('input')],[viText("Scroll down / up"),label('down')+' / '+label('up')],
@@ -453,6 +460,12 @@ const groups=()=>[
   ]]
 ];
 function normalizeKey(text){return text.toLowerCase().replace(/\u7a7a\u683c/g,'space').replace(/⌘/g,'cmd').replace(/⇧/g,'shift').replace(/[\s+]/g,'')}
+function updateShortcutFade(){
+  const more=shortcutList.scrollHeight-shortcutList.clientHeight-shortcutList.scrollTop>1;
+  shortcutList.classList.toggle('more',more);
+}
+shortcutList.addEventListener('scroll',updateShortcutFade);
+new ResizeObserver(updateShortcutFade).observe(shortcutList);
 function filterShortcuts(){
   const query=normalizeKey(filterKeys.value);
   $('#shortcutProblem').hidden=!prefs.problem;
@@ -471,6 +484,7 @@ function filterShortcuts(){
   }
   $('#shortcutEmpty').hidden=!!shortcutList.childElementCount;
   shortcutList.scrollTop=0;
+  updateShortcutFade();
 }
 function showShortcuts(){
   if(shortcuts.open||editing||choices.length)return;

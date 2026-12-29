@@ -34,7 +34,7 @@ async function fixture(t) {
   await state.update('vichat.model.v1.thread.' + 'f'.repeat(64), { model: 'two' });
   await state.update('other', 'unrelated-secret');
   const index = createIndex(src, state, assert.fail);
-  assert.ok(index.save({ ...row, name: 'newer' }));
+  assert.ok(index.save({ ...row, name: 'newer', turnInfo: [{key:'1'.repeat(64), ms:100, status:'stopped'}] }));
   await store(src).save('file:test', {
     question: 'why',
     answer: 'because',
@@ -57,6 +57,8 @@ test('Migration preserves history, newer records, preferences and source data wi
   assert.deepEqual(next.get('vichat.localDirs'), [root]);
   assert.deepEqual(await store(dest).list('file:test'), await store(src).list('file:test'));
   assert.equal(createIndex(dest, next, assert.fail).list()[0].name, 'newer');
+  assert.deepEqual(createIndex(dest, next, assert.fail).list()[0].turnInfo,
+    [{key:'1'.repeat(64), ms:100, status:'stopped'}]);
   await next.update('vichat.localDirs', []);
   assert.deepEqual(await importBackup(dest, next, file), { added: 0, skipped: 5 });
   assert.deepEqual(next.get('vichat.localDirs'), []);

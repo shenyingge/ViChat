@@ -1,11 +1,15 @@
 'use strict';
-const { info } = require('../../attachments');
+const { agents } = require('../../acp');
+const tools = [{ id: 'codex', name: 'Codex' },
+  ...Object.entries(agents).map(([id, agent]) => ({ id, name: agent.name }))];
+const { hasImage, info } = require('../../attachments');
 
 function viewState(s, reason, edit, { requests, modeMemory, confirmFullAccess, enterMode, queueMode }) {
   const p = s.pending;
   const pending = p && {
     id: 'pending',
     question: p.question,
+    modelName: p.modelName,
     files: p.options.files.map(info),
     activity: p.activity,
     progress: p.progress,
@@ -41,14 +45,22 @@ function viewState(s, reason, edit, { requests, modeMemory, confirmFullAccess, e
       projectMode: s.remote && modeMemory.read(s),
       canRemember: !!(s.remote && s.modeKey && s.modeKey === modeMemory.key(s)),
       agentName: s.agentName,
-      cliOptions: s.cliOptions,
+      cliOptions: p?.nextOptions?.size
+        ? s.cliOptions?.map((opt) => opt.category === 'mode' ? opt : {
+            ...opt, currentValue: p.nextOptions.get(opt.id) ?? opt.currentValue
+          })
+        : s.cliOptions,
       fullConfirmed: !!s.fullConfirmed,
       confirmFull: confirmFullAccess(),
-      files: s.files.map(info),
+      files: s.files.map(f => hasImage([f]) ? { ...info(f), preview: true } : info(f)),
+      hasImage: hasImage(s.files),
+      tools,
       picking: !!s.picking,
       access: p?.options.access || s.access,
       models: s.models,
-      model: s.model,
+      model: p?.nextModel || s.model,
+      nextTurn: !!(p?.nextModel || p?.nextOptions?.size ||
+        (p?.selection && Object.entries(p.selection).some(([key, value]) => s[key] !== value))),
       effort: s.effort,
       tier: s.tier || 'default',
       failed: s.modelError,

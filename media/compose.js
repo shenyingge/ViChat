@@ -35,10 +35,21 @@ function composeView(send){
     }
     menu(modelPicker,[[viText("Switch agent · Start separate chat"),agent]],true);
   }
+  function pickerScroll(){
+    picker.classList.toggle('more',picker.scrollHeight-picker.scrollTop-picker.clientHeight>1);
+  }
+  picker.addEventListener('scroll',pickerScroll);
+  new ResizeObserver(pickerScroll).observe(picker);
   function menu(anchor,selects,agentsOnly=false){
     picker.dataset.kind=agentsOnly?'agents':'menu';
     options.replaceChildren();
     $('#attachments').hidden=!!selects;
+    if(latest.busy&&anchor===modelPicker){
+      const hint=document.createElement('div');
+      hint.className='caption';
+      hint.textContent=viText("Changes apply to the next message. The current reply keeps its model.");
+      options.append(hint);
+    }
     for(const [label,select] of selects||[]){
       if(!select.options.length)continue;
       appendPickerGroup(options,label,select.dataset.config||select.id,
@@ -47,7 +58,7 @@ function composeView(send){
           title:agentsOnly?'':option.title,selected:option.selected,disabled:select.disabled||option.disabled
         })),option=>{
           picker.close();
-          if(select.disabled||latest.busy||latest.composer?.picking)return;
+          if(select.disabled||(latest.busy&&anchor!==modelPicker)||latest.composer?.picking)return;
           if(agentsOnly){
             if(!option.selected)send('agent',{value:option.value});
             return;
@@ -73,9 +84,15 @@ function composeView(send){
     }
     picker.setAttribute('aria-label',agentsOnly?viText("Choose an agent using a number or the arrow keys"):anchor.title);
     const r=anchor.getBoundingClientRect();
-    picker.style.bottom=(innerHeight-r.top+6)+'px';
-    picker.style.maxHeight=Math.max(96,r.top-14)+'px';
+    // Keep the draft visible unless the composer fills the viewport.
+    const top=area.getBoundingClientRect().top;
+    const edge=top>=150?top:Math.max(r.top,Math.min(120,innerHeight-8));
+    picker.style.bottom=(innerHeight-edge+6)+'px';
+    picker.style.maxHeight=Math.min(Math.max(96,innerHeight*0.6),edge-14)+'px';
+    picker.classList.remove('more');
     picker.showModal();
+    picker.scrollTop=0;
+    pickerScroll();
     picker.style.left=Math.max(8,Math.min(r.left,innerWidth-picker.offsetWidth-8))+'px';
     (options.querySelector('[aria-pressed=true]:not(:disabled)')||picker.querySelector('button:not(:disabled)'))?.focus();
   }
@@ -83,7 +100,7 @@ function composeView(send){
     if(e.isComposing||e.keyCode===229||e.ctrlKey||e.altKey||e.metaKey||e.shiftKey)return;
     const agentsOnly=picker.dataset.kind==='agents';
     const list=[...picker.querySelectorAll('button:enabled')].filter(b=>b.offsetWidth);
-    if(agentsOnly&&/^[1-3]$/.test(e.key)){
+    if(agentsOnly&&/^[1-9]$/.test(e.key)&&Number(e.key)<=list.length){
       e.preventDefault();e.stopPropagation();
       if(!e.repeat)list[Number(e.key)-1]?.click();
       return;
@@ -133,7 +150,7 @@ function composeView(send){
   }
   let remoteGroups={modes:[],params:[]};
   accessPicker.onclick=()=>menu(accessPicker,latest.composer?.agentName?remoteGroups.modes:[[viText("Access"),access]]);
-  modelPicker.onclick=()=>menu(modelPicker,[[viText("Agent · Switching starts a new chat"),agent],...remoteGroups.params,[viText("Model"),model],[viText("Reasoning effort"),effort],[viText("Speed"),tier]]);
+  modelPicker.onclick=()=>menu(modelPicker,[...(latest.busy?[]:[[viText("Agent · Switching starts a new chat"),agent]]),...remoteGroups.params,[viText("Model"),model],[viText("Reasoning effort"),effort],[viText("Speed"),tier]]);
   attach.onclick=()=>menu(attach);
   $('#addFile').onclick=()=>{picker.close();send('attach');input.focus()};
   $('#context').onclick=()=>{picker.close();send('addContext');input.focus()};
@@ -143,7 +160,7 @@ function composeView(send){
   }
   function sizes(n){return n>=1048576?(n/1048576).toFixed(1)+' MiB':Math.max(1,Math.ceil(n/1024))+' KiB'}
   function draw(m){
-    if(picker.open&&(latest?.key!==m.key||m.busy||m.composer?.picking))picker.close();
+    if(picker.open&&(latest?.key!==m.key||latest?.busy!==m.busy||m.composer?.picking))picker.close();
     const latestKey=latest?.key;
     latest=m;
     const c=m.composer||{files:[],access:'read'},lock=m.busy||c.picking||reading;
@@ -188,15 +205,20 @@ function composeView(send){
       tier.value=active?.tiers?.some(x=>x.id===c.tier)?c.tier:'default';
     }
     const remote=!!c.agentName;
+    if(c.tools&&!agent.options.length){
+      for(const tool of c.tools)agent.add(new Option(tool.name,tool.id));
+    }
     agent.value=c.agent||'codex';agent.disabled=!!lock;
     const cursorOption=agent.querySelector('option[value="cursor"]');
-    cursorOption.title=c.agent==='cursor'&&['default','default[]'].includes(c.model)&&!remoteGroups.params.length
+    if(cursorOption)cursorOption.title=c.agent==='cursor'&&['default','default[]'].includes(c.model)&&!remoteGroups.params.length
       ?viText("Auto selects the model. Choose a specific model to see available reasoning levels and speeds."):'';
 
     retry.hidden=!c.failed;
-    model.disabled=lock||!c.models?.length;
+    const modelLock=!!(c.picking||reading||m.recovering||m.deliveryUnknown);
+    model.disabled=modelLock||!c.models?.length;
     access.value=c.access;
-    access.disabled=effort.disabled=tier.disabled=attach.disabled=!!lock;
+    access.disabled=attach.disabled=!!lock;
+    effort.disabled=tier.disabled=modelLock;
     access.options[2].title=c.confirmFull===false?viText("Can access files outside the project and use the network. Confirmation is disabled."):c.access==='full'&&c.fullConfirmed?viText("Approved for this chat. Switch access to revoke."):viText("Can access files outside the project and use the network. Choose the scope on first send.");
     access.title=access.selectedOptions[0]?.title||viText("Access");
     area.dataset.access=c.access;
@@ -208,12 +230,26 @@ function composeView(send){
         const chip=document.createElement('button');
         chip.className='chip';chip.disabled=lock;chip.title=viText("Remove ")+item.name+' · '+item.kind+' · '+sizes(item.size);
         const name=document.createElement('span');name.textContent=item.name;
-        chip.append(name,document.createTextNode(' '+item.kind+' · '+sizes(item.size)+' ×'));
-        chip.onclick=()=>{send('remove',{id:item.id});input.focus()};files.append(chip);
+        const remove=()=>{send('remove',{id:item.id});input.focus()};
+        if(item.preview){
+          const group=document.createElement('span'),dismiss=document.createElement('button');
+          group.className='draftImage';
+          dismiss.textContent='×';dismiss.title=chip.title;dismiss.disabled=lock;
+          dismiss.setAttribute('aria-label',viText("Remove ")+item.name);
+          dismiss.onclick=remove;
+          chip.title=viText("Preview")+' · '+item.name;
+          chip.dataset.imageId=item.id;
+          chip.append(name,document.createTextNode(' · '+sizes(item.size)+' · '+viText("Preview")));
+          chip.onclick=()=>send('draftImage',{id:item.id});
+          group.append(chip,dismiss);files.append(group);
+        }else{
+          chip.append(name,document.createTextNode(' '+item.kind+' · '+sizes(item.size)+' ×'));
+          chip.onclick=remove;files.append(chip);
+        }
       }
     }
     accessPicker.disabled=access.disabled;
-    modelPicker.disabled=!!lock;
+    modelPicker.disabled=modelLock||(m.busy&&(!c.models?.length||c.failed));
     accessPicker.querySelector('span').textContent=access.selectedOptions[0]?.text||viText("Read-only");
     accessPicker.title=c.confirmFull===false&&c.access==='full'?viText("Full access · Confirmation disabled"):c.access==='full'&&c.fullConfirmed?viText("Full access · Approved for this chat. Switch access to revoke."):access.title;
     accessPicker.setAttribute('aria-label',viText("Access · ")+accessPicker.querySelector('span').textContent);
@@ -233,13 +269,18 @@ function composeView(send){
       $('#effortText').textContent=param(viText("Thinking"))?.value==='false'?viText("Thinking off"):param(viText("Reasoning depth"))?.text||'';
       $('#tierText').textContent=param(viText("Speed"))?.value==='true'?viText("Fast"):'';
       accessPicker.setAttribute('aria-label',accessPicker.title);
-      $('#modelText').textContent=c.agentName+' · '+(active?.name||(c.failed?viText("Disconnected"):viText("Connecting…")));
+      const provider=document.createElement('span');
+      provider.className='providerName';provider.textContent=c.agentName+' · ';
+      $('#modelText').replaceChildren(provider,active?.name||(c.failed?viText("Disconnected"):viText("Connecting…")));
       modelPicker.title=[c.agentName,active?.name,...remoteGroups.params.map(([label,el])=>label+' '+(el.selectedOptions[0]?.text||''))].filter(Boolean).join(' · ');
       if(c.failed){
         $('#go').disabled=true;model.disabled=true;
         $('#modelText').textContent=c.agentName+viText(" · Disconnected");
       }
     }
+    $('#nextTurn').hidden=!m.busy||!c.nextTurn;
+    if(m.busy)modelPicker.title=viText("Next message · ")+modelPicker.title;
+    modelPicker.setAttribute('aria-label',modelPicker.title);
   }
   for(const [type,el] of Object.entries({agent,model,effort,tier,access})){
     el.addEventListener('change',()=>{send(type,{value:el.value});input.focus()});

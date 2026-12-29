@@ -29,7 +29,8 @@ function usageView(send,node){
     button.classList.toggle('low',data?.allowed===false||(!!first&&first.remaining<15));
     button.textContent=label+(error?' *':'');
     const summary=windows.map(w=>[w.label,period(w.minutes),viText("Remaining ")+pct(w.remaining)+'%'].filter(Boolean).join(' ')).join('\n');
-    button.title=summary?title+'\n'+summary:viText("View ")+name+viText(" usage");
+    button.setAttribute('aria-busy',String(!!loading));
+    button.title=loading&&!summary?viText("Loading usage…"):summary?title+'\n'+summary:viText("View ")+name+viText(" usage");
     button.setAttribute('aria-label',button.title);
     limits.replaceChildren();
     for(const w of windows){

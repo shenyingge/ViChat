@@ -17,7 +17,7 @@ function bilingual(name, englishAnchor) {
     .replace(/<!-- repository-only -->[\s\S]*?<!-- end-repository-only -->\n*/g, '')
     .replace(/\]\((docs\/images\/sidebar\.[\w-]+\.png)\)/g,
       '](https://raw.githubusercontent.com/shenyingge/ViChat/v' + version + '/$1)')
-    .replace(/\]\(((?:PRIVACY|SECURITY)(?:\.zh-CN)?\.md)\)/g, '](' + base + '/blob/main/$1)');
+    .replace(/\]\(((?:PRIVACY|SECURITY|GUIDE)(?:\.zh-CN)?\.md(?:#[^)]*)?)\)/g, '](' + base + '/blob/main/$1)');
   return standalone(english).trimEnd().replace('(' + name + '.zh-CN.md)', '(#simplified-chinese)') +
     '\n\n---\n\n' + standalone(chinese).replace(/^# .*/m, '# Simplified Chinese')
       .replace('(' + name + '.md)', '(#' + englishAnchor + ')')
@@ -36,7 +36,6 @@ function stage(target, dir) {
   delete manifest.private;
   const insiders = target === 'insiders';
   if (insiders) manifest.enabledApiProposals = ['editorInsets'];
-  else delete manifest.contributes.configuration.properties['vichat.inlineComposer'];
 
   for (const file of fs.readdirSync(root, { withFileTypes: true })) {
     const name = file.name;

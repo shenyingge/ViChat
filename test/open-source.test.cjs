@@ -46,6 +46,9 @@ test('Both VSIX variants keep license notices and exclude repository-only materi
         assert.ok(readme.includes('https://github.com/shenyingge/ViChat/blob/main/' + page + suffix + '.md'));
       }
     }
+    for (const suffix of ['', '.zh-CN']) {
+      assert.ok(readme.includes('https://github.com/shenyingge/ViChat/blob/main/GUIDE' + suffix + '.md#'));
+    }
     assert.ok(readme.indexOf('Local backup and restore') < readme.indexOf('# Simplified Chinese'));
     assert.match(readme, /# Simplified Chinese[\s\S]*64 MiB/);
   }

@@ -4,7 +4,7 @@ const path = require('node:path');
 const assert = require('node:assert/strict');
 const root = path.resolve(__dirname, '..');
 const read = (name) => fs.readFileSync(path.join(root, name), 'utf8');
-const names = ['README', 'CHANGELOG', 'CONTRIBUTING', 'SECURITY', 'PRIVACY', 'TESTING', 'RELEASING'];
+const names = ['README', 'GUIDE', 'CHANGELOG', 'CONTRIBUTING', 'SECURITY', 'PRIVACY', 'TESTING', 'RELEASING'];
 
 function checkIdentity(pkg, repo) {
   const match = /^https:\/\/github\.com\/([\w-]+\/[\w.-]+)\.git$/.exec(pkg.repository?.url);

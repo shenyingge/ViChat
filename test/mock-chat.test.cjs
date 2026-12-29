@@ -309,3 +309,52 @@ test('Antigravity does not apply an unconfirmed thought level', limits, async (t
   await assert.rejects(chat.configure(option, 'high'), /confirm this setting/);
   assert.equal(chat.choice('thought_level', 'high').currentValue, 'low');
 });
+
+for (const provider of providers) {
+  test(provider + ' transmits an image without user text and keeps a readable history row', limits, async (t) => {
+    const { chat } = await lab(t, 'images').conversation(provider);
+    const { setup } = require('../composer');
+    const { pack } = require('../attachments');
+    const image = await pack('sample.png', require('node:fs').readFileSync(require.resolve('../media/icon.png')));
+    chat.files.push(image);
+    chat.isNew = true;
+    const composer = setup({}, new Map(), () => {}, () => true, () => true, {});
+    await composer.submit(chat, '');
+    await until(() => !chat.pending);
+    assert.equal(chat.entries.length, 1);
+    assert.equal(chat.entries[0].question, '');
+    assert.equal(chat.entries[0].files[0].name, 'sample.png');
+    assert.ok(!chat.entries[0].files[0].url);
+    assert.match(chat.label, /sample\.png/);
+    assert.equal(chat.files.length, 0);
+  });
+}
+
+for (const provider of providers) {
+  test(provider + ' keeps the running model and sends queued text with the selected model', limits, async (t) => {
+    const room = await lab(t, 'switch').conversation(provider);
+    const { chat } = room;
+    const first = provider + '-fixture';
+    if (chat.client) {
+      chat.models = [first, 'other'].map(id => ({ id, efforts: [] }));
+      chat.model = first;
+      chat.explicit = true;
+    }
+    const { result, request } = await startHeld(room, 'hold/model');
+    const pick = {type:'model', value:'other'};
+    if (chat.client) {
+      const composer = require('../composer').setup({}, new Map(), () => {}, () => true, () => true, {});
+      await composer.handle(chat, pick);
+    } else {
+      const {changeOptions} = require('../src/chat/remote-options');
+      await changeOptions(chat, pick, {state:{panel:{visible:true}},draw(){}});
+    }
+    chat.followups.add('queued',false);
+    await request('test/release');
+    assert.equal((await result).status, 'fulfilled');
+    await until(() => !chat.pending && chat.entries.length === 2);
+    assert.equal(chat.entries[0].text, first + '/end');
+    assert.equal(chat.entries[1].text,'other');
+    assert.equal(chat.followups.items.length,0);
+  });
+}

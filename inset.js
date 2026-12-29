@@ -4,7 +4,7 @@ const {window,workspace,TextEditorRevealType,QuickPickItemKind,ThemeColor}=requi
 const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');
 const createInset=require('./editor-insets');
 const {names,groups}=require('./inline-options');
-function html(editor){
+function html(editor,docked){
   const read=file=>fs.readFileSync(path.join(__dirname,file),'utf8');
   const chat=viText.html(read('chat.html'));
   const icons=chat.match(/<svg class="symbols"[\s\S]*?<\/svg>/)[0];
@@ -40,13 +40,22 @@ body{justify-content:flex-end}
   #tierText:not(:empty)::before{content:"ϟ";font-size:15px}
 }
 @container(max-width:220px){.bar #attach{display:none}#modelPicker svg{display:none}}
-</style></head><body>${icons}${composer}
+html[data-session] body{--left:0px;--pad:0px;width:100%;padding:10px 14px;align-items:center;justify-content:flex-start;gap:8px;background:var(--vscode-panel-background,var(--surface))}
+html[data-session] .composer{width:100%;max-width:980px;min-height:72px;flex:1;max-height:240px}
+html[data-session] #picker.access{bottom:10px;left:14px}
+#sourceBar{display:flex;align-items:center;gap:10px;width:min(100%,980px);font-size:12px;color:var(--muted)}
+#sourceBar strong{font-weight:550;color:var(--ink);flex:none}
+#sourceBar span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#sourceBar button{margin-left:auto;flex:none;font-size:17px;padding:0 6px}
+@media(max-height:110px){#sourceBar{display:none}html[data-session] body{padding:4px 8px}}
+</style></head><body>${icons}
+${docked?'<div id="sourceBar"><strong>'+viText("ViChat · Ask about code")+'</strong><span></span><button title="'+viText("Close")+'" aria-label="'+viText("Close")+'">×</button></div>':''}
+${composer}
 <dialog id="picker" aria-label="${viText("Question settings")}"><div id="options"></div></dialog>
 <script nonce="${nonce}">${viText.script()}</script><script nonce="${nonce}">${read('media/compose.js')}</script>
 <script nonce="${nonce}">${read('media/inset.js')}</script></body></html>`;
 }
 function mount(s,line,api){
-  const markup=html(s.editor);
   const attachments=require('./attachments');
   const compact=Math.ceil(124/(s.editor.options.lineHeight||20));
   let zone,bindings=[],picker,busy=false;
@@ -65,7 +74,14 @@ function mount(s,line,api){
       s.editor.revealRange(doc.lineAt(Math.max(0,line-2)).range,line<0?TextEditorRevealType.InCenter:TextEditorRevealType.AtTop);
   }
   function display(){
-    const next=createInset(s.editor,line,compact,{enableScripts:true,localResourceRoots:[]});
+    let next;
+    if(createInset)try{
+      next=createInset(s.editor,line,compact,{enableScripts:true,localResourceRoots:[]});
+    }catch{
+      // Some hosts expose the proposal but reject creating an inset.
+    }
+    next??=api.openPanel();
+    const markup=html(s.editor,next.docked);
     zone=s.inset=s.thread=next;
     bindings=[zone.onDidDispose(api.close),zone.webview.onDidReceiveMessage(m=>{
       if(next!==zone||!api.alive())return;
@@ -161,7 +177,7 @@ function mount(s,line,api){
       if(api.alive()){send(state());focus()}
     }
   }
-  try{display()}catch{return false}
+  try{display()}catch(e){stop();throw e}
   const mark=window.createTextEditorDecorationType({backgroundColor:new ThemeColor('editor.selectionBackground')});
   s.editor.setDecorations(mark,[s.source.range]);
   const closed=workspace.onDidCloseTextDocument(d=>{if(d===s.source.doc)api.close()});

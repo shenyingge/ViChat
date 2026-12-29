@@ -58,7 +58,23 @@ async function changeOptions(s, m, { state, window, modeMemory, draw }) {
     return;
   }
   if (m.type === 'model' || m.type === 'cliOption') {
-    if (!state.panel.visible || s.pending || s.picking || !s.connected || s.link.closed) return;
+    if (!state.panel.visible || s.picking || !s.connected || s.link.closed) return;
+    if (s.pending) {
+      // ACP options mutate a live session. Wait for the prompt to finish.
+      if (m.type === 'model') {
+        if (!s.models?.some((x) => x.id === m.value)) return;
+        if (m.value !== (s.pending.nextModel || s.model)) s.pending.nextOptions = undefined;
+        s.pending.nextModel = m.value === s.model ? undefined : m.value;
+      } else {
+        const option = s.cliOptions?.find((x) => x.id === m.configId && x.category !== 'mode');
+        if (!option?.options.some((x) => x.value === m.value)) return;
+        const next = (s.pending.nextOptions ??= new Map());
+        if (option.currentValue === m.value) next.delete(option.id);
+        else next.set(option.id, m.value);
+      }
+      draw(s);
+      return;
+    }
     const choice = m.type === 'cliOption' ? s.choice(m.configId, m.value) : null;
     if (m.type === 'cliOption' && !choice) return;
     s.picking = true;
@@ -116,6 +132,7 @@ async function changeOptions(s, m, { state, window, modeMemory, draw }) {
           else if (s.isRestricted(m.value) && modeMemory.read(s)) await modeMemory.write(s, m.value);
         }
       } else await s.pick(m.value);
+      if (!changingMode && (choice || s.model === m.value)) s.modelMemory?.rememberSelection(s);
     } finally {
       s.picking = false;
       draw(s);

@@ -87,7 +87,7 @@ function create(editor,db,api){
     const reveal=()=>editor.revealRange(doc.lineAt(top).range,at<0?v.TextEditorRevealType.InCenter:v.TextEditorRevealType.AtTop);
     if(pending?.at===at)return;
     release(pending);pending=null;
-    if(zone?.at===at){
+    if(zone?.inset.docked||zone?.at===at){
       reveal();
       if(redraw)paint();
       return;
@@ -101,7 +101,13 @@ function create(editor,db,api){
   }
   function mount(at,reveal){
     // Inset anchors cannot move. Keep the previous list listening until its replacement is ready.
-    const inset=createInset(editor,at,config.height,{enableScripts:true,localResourceRoots:[]});
+    let inset;
+    if(createInset)try{
+      inset=createInset(editor,at,config.height,{enableScripts:true,localResourceRoots:[]});
+    }catch(error){
+      if(!api.openPanel)throw error;
+    }
+    inset??=api.openPanel();
     const slot=pending={at,inset,events:[]};
     slot.events.push(inset.onDidDispose(dispose),inset.webview.onDidReceiveMessage(m=>{
       if(!valid())return;
@@ -204,7 +210,7 @@ function create(editor,db,api){
   async function open(initial){
     if(!initial&&!(await load()))return;
     if(!valid()){dispose();return true}
-    if(!createInset){
+    if(!createInset&&!api.openPanel){
       dispose();return fallback();
     }
     const lines=editor.visibleRanges.reduce((n,r)=>n+r.end.line-r.start.line,0);

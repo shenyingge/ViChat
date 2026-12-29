@@ -15,6 +15,7 @@ const fields = [
   'model',
   'modelOptions',
   'restrictedMode',
+  'turnInfo',
   'updatedAt'
 ];
 
@@ -99,6 +100,9 @@ function createIndex(storage, state, warn) {
       return false;
     }
     const row = Object.fromEntries(fields.map((key) => [key, record[key]]));
+    const info = require('./turn-info').clean(record.turnInfo);
+    if (info.length) row.turnInfo = info;
+    else delete row.turnInfo;
     let temp;
     try {
       fs.mkdirSync(dir, { recursive: true, mode: 0o700 });

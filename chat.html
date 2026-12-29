@@ -36,9 +36,10 @@
   <div class="searchbar"><strong id="shortcutTitle">{{vi:Keyboard shortcuts}}</strong><button id="closeShortcuts" class="icon" aria-label="{{vi:Close keyboard shortcuts}}" title="{{vi:Close (Esc)}}">×</button></div>
   <label class="shortcutFilter"><input id="shortcutSearch" type="search" autocomplete="off" spellcheck="false" placeholder="{{vi:Search keys or actions}}" aria-label="{{vi:Search keys or actions}}"><kbd>/</kbd></label>
   <small role="status" id="shortcutProblem" hidden></small>
+  <small id="readHint">{{vi:Press Esc in the input to use single-letter chat shortcuts.}}</small>
   <div id="shortcutList" tabindex="0" aria-label="{{vi:Shortcut list}}"></div>
   <div id="shortcutEmpty" role="status" hidden>{{vi:No matching shortcuts}}</div>
-  <div class="shortcutFoot"><button id="shortcutSettings" title="{{vi:Open VS Code keyboard shortcuts}}">{{vi:VS Code keyboard shortcuts ↗}}</button><span>{{vi:Esc Back}}</span></div>
+  <div class="shortcutFoot"><button id="shortcutSettings" title="{{vi:Open VS Code keyboard shortcuts}}">{{vi:VS Code keyboard shortcuts ↗}}</button><span class="shortcutBack">{{vi:Esc Back}}</span></div>
 </dialog>
 <dialog id="preferences" aria-label="{{vi:Settings}}"><div class="searchbar"><b>{{vi:Settings}}</b><button id="closeSettings" class="icon" aria-label="{{vi:Close settings}}">×</button></div>
 <button id="vichatSettings"><span>{{vi:ViChat settings}}<small>{{vi:Enter, follow-ups and reading preferences}}</small></span><span class="arrow" aria-hidden="true">↗</span></button></dialog>
@@ -61,7 +62,7 @@
 <button id="settings"><svg aria-hidden="true"><use href="#i-gear"/></svg>{{vi:Settings}}</button></dialog>
 <dialog id="picker" aria-label="{{vi:Select option}}"><div id="options"></div>
 <div id="attachments" hidden><button id="addFile"><svg aria-hidden="true"><use href="#i-clip"/></svg>{{vi:Add images or files}}</button>
-<button id="context"><svg aria-hidden="true"><use href="#i-file"/></svg>{{vi:Add IDE context}}</button></div></dialog>
+<button id="context"><svg aria-hidden="true"><use href="#i-file"/></svg>{{vi:Attach selection or active file}}</button></div></dialog>
 <div id="hints"></div>
 <div id="requests"></div>
 <dialog id="preview"><button id="close">{{vi:Close}}</button><div id="display"></div></dialog>
@@ -78,14 +79,14 @@
 <div class="bar">
 <button id="attach" class="icon" title="{{vi:Add attachments or context}}" aria-label="{{vi:Add attachments or context}}"><svg aria-hidden="true"><use href="#i-plus"/></svg></button>
 <span id="accessSlot"><button id="accessPicker" aria-haspopup="dialog"><span>{{vi:Read-only}}</span><svg aria-hidden="true"><use href="#i-down"/></svg></button></span>
-<button id="modelPicker" aria-haspopup="dialog"><span id="modelText">{{vi:Model}}</span><span id="effortText"></span><span id="tierText"></span><svg aria-hidden="true"><use href="#i-down"/></svg></button>
+<button id="modelPicker" aria-haspopup="dialog"><span id="nextTurn" hidden>{{vi:Next}}</span><span id="modelText">{{vi:Model}}</span><span id="effortText"></span><span id="tierText"></span><svg aria-hidden="true"><use href="#i-down"/></svg></button>
 <div hidden>
 <select id="access" aria-label="{{vi:Access}}">
-<option value="read" title="{{vi:View files without granting extra write access}}">{{vi:Read-only}}</option>
-<option value="write" title="{{vi:Edit files in the chat working directory. Other actions require approval.}}">{{vi:Workspace access}}</option>
+<option value="read" title="{{vi:Read files. Requests for extra access are denied without a prompt.}}">{{vi:Read-only}}</option>
+<option value="write" title="{{vi:Edits in this folder need no prompt. Codex asks before leaving the sandbox or requesting more permissions.}}">{{vi:Workspace access}}</option>
 <option value="full" title="{{vi:Approve once or for this chat on first send}}">{{vi:Full access}}</option>
 </select>
-<select id="agent" aria-label="{{vi:Agent}}"><option value="codex">Codex</option><option value="cursor">Cursor</option><option value="antigravity">Antigravity</option></select>
+<select id="agent" aria-label="{{vi:Agent}}"></select>
 <select id="model" aria-label="{{vi:Model}}"><option>{{vi:Loading models…}}</option></select>
 
 <select id="effort" title="{{vi:Reasoning effort}}" aria-label="{{vi:Reasoning effort}}" hidden></select>

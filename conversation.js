@@ -129,7 +129,7 @@ class Conversation {
       this.deliveryUnknown=false;
     }finally{this.client.release(this.id)}
   }
-  async send(question,queued=false,reply=false){
+  async send(question,queued=false,reply=false,approved=false){
     if(this.deliveryUnknown)throw Error(viText('Reconnect to check history before sending.'));
     if(this.pending)throw Error(viText("A response is already in progress. Try again shortly."));
     const options=require('./settings').options(reply?{...this,files:[]}:this);
@@ -140,6 +140,7 @@ class Conversation {
     if(!reply)this.files=[];
     this.revision++;
     const p=this.pending={question:reply?require('./questions').display(question):question,reply,originalDraft,queued,options,text:'',messages:new Map()};
+    p.selection={model:this.model,effort:this.effort,tier:this.tier};
     this.changed(this,'start');
     try{
       let latest;
@@ -163,7 +164,10 @@ class Conversation {
         if(locked.data[0]?.id!==latest.data[0]?.id||locked.data[0]?.status==='inProgress')
           throw Error(viText("Another window updated this chat. Review the changes before sending your saved draft."));
       }
-      if(this.isNew){this.label=question.slice(0,64);this.isNew=false}
+      // The confirmation setting can change while the writer is attaching.
+      if(options.access==='full'&&!approved&&!this.fullConfirmed&&this.confirmFull?.())
+        throw Error(viText("Full access now requires confirmation. Review the draft and send again."));
+      if(this.isNew){this.label=(question||options.files[0]?.name||viText('Image')).slice(0,64);this.isNew=false}
       this.changed(this,'attached');
       p.sending=true;
       const {turn}=await this.client.send(this.id,question,options);
@@ -188,9 +192,9 @@ class Conversation {
   }
   restore(p){
     if(p.reply)return;
-    if(this.followups&&(p.queued||this.draft)){
+    if(this.followups&&p.question&&(p.queued||this.draft)){
       this.followups.items.unshift({id:require('node:crypto').randomUUID(),text:p.question,paused:true});
-    }else this.draft=p.originalDraft??p.question;
+    }else if(!this.draft)this.draft=p.originalDraft??p.question;
     if(p.options.files?.length&&!p.queued){
       const existing=new Set(this.files.map(f=>f.id));
       this.files=[...p.options.files.filter(f=>!existing.has(f.id)),...this.files];

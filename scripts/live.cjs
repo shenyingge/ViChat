@@ -1,4 +1,5 @@
 'use strict';
+const { testCredentials } = require('./test-credentials.cjs');
 // Explicit opt-in only. Live tests consume quota on the selected CLI account.
 const fs = require('node:fs');
 const os = require('node:os');
@@ -42,6 +43,7 @@ async function run() {
       const app = insiders ? 'Visual Studio Code - Insiders' : 'Visual Studio Code';
       const exe = '/Applications/'+app+'.app/Contents/MacOS/'+(insiders?'Code - Insiders':'Code');
       const child = spawn(exe,[
+        ...testCredentials(),
         '--verbose','--user-data-dir='+profile,'--extensions-dir='+at(role+'plugins'),
         '--locale='+(chinese?'zh-cn':'en'),'--disable-extensions','--disable-updates',
         '--skip-welcome','--skip-release-notes','--disable-workspace-trust',

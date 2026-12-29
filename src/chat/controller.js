@@ -10,7 +10,7 @@ const {viewState}=require('./view-state');
 
 function title(t){
   const raw=require('../../questions').display(String(t.name||t.preview||'Codex'));
-  const {question,files}=require('../../attachments').unpack(raw.trim());
+  const {question,files}=require('../../attachments').unpack(raw.trimEnd());
   const text=question||files?.map(f=>f.name).join(viText.locale==='en'?', ':'、')||'Codex';
   return text.replace(/\s+/g,' ').slice(0,70);
 }
@@ -58,7 +58,7 @@ function activateChat(ctx,preferences,changed){
   };
   const confirmFullAccess=()=>settings().get('confirmFullAccess',true)!==false;
   const modelMemory=require('../../model-memory').modelMemory(ctx.globalState,msg=>window.showWarningMessage('vichat · '+msg));
-  const composer=require('../../composer').setup(client,sessions,draw,s=>s===current&&panel?.visible,confirmFullAccess);
+  const composer=require('../../composer').setup(client,sessions,draw,s=>!closed&&workspace.isTrusted&&s===current&&panel?.visible,confirmFullAccess,window,()=>serial);
   const error=e=>{window.showErrorMessage('vichat · '+e.message)};
   const post=data=>ready&&panel?.webview.postMessage(data);
   const shortcutSettings=()=>v.commands.executeCommand('workbench.action.openGlobalKeybindings','vichat.bind.');
@@ -200,7 +200,8 @@ function activateChat(ctx,preferences,changed){
     });
     s.modelMemory=modelMemory;
     if(s.remote)s.modeMemory=modeMemory;
-    if(!s.remote)s.access=defaultAccess();
+    else s.confirmFull=confirmFullAccess;
+    modelMemory.initialize(s,defaultAccess());
     s.key=key;s.isNew=!s.id;sessions.set(key,s);return s;
   }
   async function confirmAnswer(s,p){
@@ -298,6 +299,12 @@ function activateChat(ctx,preferences,changed){
         return;
       case 'external':if(panel.visible)return browser.web(m.url);return;
       case 'html':if(panel.visible)return browser.snippet(m.html,()=>current===s&&panel?.visible);return;
+      case 'draftImage':{
+        if(!panel.visible||s.pending||s.picking)return;
+        const image=require('../../attachments').draftImage(s.files,m.id);
+        if(image)post({type:'draftImage',key:s.key,...image});
+        return;
+      }
       case 'preview':{
         if(m.html&&!panel.visible)return;
         const value=await require('../../files').preview(m.target,s.cwd,!!m.html).catch(()=>null);
@@ -471,7 +478,8 @@ function activateChat(ctx,preferences,changed){
     ++serial;
     const cwd=projectDir();
     const p=directory.list(current,remoteIndex()).find(x=>x.root===cwd);
-    return show(newChat(cwd,p?.nativeId));
+    const provider=current?.remote&&current.cwd===cwd?current.remote:'codex';
+    return show(newChat(cwd,p?.nativeId,provider));
   }
   async function inProject(id){
     const p=project(id);if(!p)return;
@@ -578,6 +586,7 @@ function activateChat(ctx,preferences,changed){
     v.commands.executeCommand('vscode-neovim.lua','if _G.ViChatReloadKeys then vim.schedule(_G.ViChatReloadKeys) end').catch(()=>{});
   }));
   ctx.subscriptions.push(workspace.onDidChangeConfiguration(e=>{
+    if(e.affectsConfiguration('vichat.defaultAccess'))modelMemory.resetAccess();
     if(changed(e)&&ready)publishKeys();
     if(e.affectsConfiguration('vichat.shortcuts')){
       v.commands.executeCommand('vscode-neovim.lua','if _G.ViChatReloadKeys then vim.schedule(_G.ViChatReloadKeys) end').catch(()=>{});

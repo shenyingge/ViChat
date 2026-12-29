@@ -83,7 +83,10 @@ for (const variant of ['stable', 'insiders']) {
     const staged = stage(variant, dir);
     const insiders = variant === 'insiders';
     assert.deepEqual(staged.enabledApiProposals, insiders ? ['editorInsets'] : undefined);
-    assert.equal(Boolean(staged.contributes.configuration.properties['vichat.inlineComposer']), insiders);
+    assert.equal(staged.contributes.configuration.properties['vichat.inlineComposer'].default, true);
+    const [panel] = staged.contributes.views['vichat-questions'];
+    assert.equal(panel.id, 'vichat.codePanel');
+    assert.equal(panel.when, 'isWorkspaceTrusted && vichat.codePanelOpen');
     const read = name => fs.readFileSync(path.join(dir, name), 'utf8');
     const source = path.join(__dirname,'..','src');
     for (const name of fs.readdirSync(source,{recursive:true}).filter(name=>name.endsWith('.js'))) {

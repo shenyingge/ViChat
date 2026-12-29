@@ -72,7 +72,9 @@ function remotePermissions({ workspace, window }, modeMemory, state) {
       : '';
     const yes = await window.showWarningMessage(
       s.agentName + viText(' requests tool access'),
-      { modal: true, detail: s.cwd + '\n' + detail + scope },
+      { modal: true, detail: s.cwd + '\n' +
+        viText('The CLI paused this tool call. Allow once approves only this action. Cancel denies it.') +
+        '\n\n' + detail + scope },
       ...actions.keys()
     );
     if (

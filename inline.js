@@ -24,6 +24,8 @@ function capture(editor,selection=editor.selection){
 
 function register(ctx,current,confirmTrust){
   let running,card,history;
+  const openPanel=require('./src/chat/code-panel').registerCodePanel(v,ctx);
+  const enhanced=()=>workspace.getConfiguration('vichat').get('inlineComposer',true);
   const db=()=>require('./inline-store').store(ctx.globalStorageUri.fsPath);
   async function browse(){
     const editor=window.activeTextEditor;
@@ -38,6 +40,7 @@ function register(ctx,current,confirmTrust){
   }
   async function showAnswer(editor,answer){
     const view=require('./code-history').create(editor,db(),{
+      openPanel:enhanced()?openPanel:undefined,
       close:()=>{if(history===view)history=null},
       follow:async(item,range)=>explain({item,range,editor})
     });
@@ -117,11 +120,11 @@ function register(ctx,current,confirmTrust){
     const anchor=source.doc.lineAt(source.range.start.line).range;
     editor.revealRange(anchor,v.TextEditorRevealType.InCenter);
     if(insert)await commands.executeCommand('vscode-neovim.send','<Esc>');
-    if(config.get('inlineComposer',true)&&createInset){
+    if(enhanced()){
       const session={editor,source,provider,access,insert,prefs:controls.selected(ctx,provider)};
       const alive=()=>input===session&&workspace.isTrusted&&!source.doc.isClosed;
       const mounted=require('./inset').mount(session,anchor.start.line-1,{
-        alive,close:()=>{if(input===session)return dismiss()},
+        alive,openPanel,close:()=>{if(input===session)return dismiss()},
         catalog:signal=>controls.catalog(session,(c,path)=>confirmTrust(c,path,alive),signal),
         choose:(kind,pick)=>controls.choose(ctx,session,kind,current,(c,path)=>confirmTrust(c,path,alive),alive,pick),
         submit:text=>{if(alive())return submit({thread:session.thread,text})}
@@ -266,7 +269,7 @@ function register(ctx,current,confirmTrust){
         }catch{void window.showWarningMessage(viText("Could not save this answer to local file history."))}
       }
       if(!valid()||signal.aborted||history)return;
-      if(createInset){
+      if(createInset||enhanced()){
         let target=editor;
         if(input||window.activeTextEditor!==editor||!range.contains(editor.selection.active)){
           const action=await window.showInformationMessage('ViChat · '+label+viText(" · Answer ready."),viText("View answer"));

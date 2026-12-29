@@ -2,6 +2,26 @@
 
 **English** · [简体中文](CHANGELOG.zh-CN.md)
 
+## 0.43.3
+
+- Open the ViChat composer, answer cards and file history in the panel after a normal install of either VSIX. Select code and press `Ctrl+Shift+A`.
+- Keep between-line placement when VS Code Insiders grants editorInsets. Keep the native comment form available through `vichat.inlineComposer`.
+- Check installed packages in a regular desktop window with no experimental API flags.
+
+## 0.43.2
+
+- Restore Antigravity Plan messages, image attachments and interrupted turns as separate entries. Keep the saved mode while loading model settings.
+- Recover model names, timing, stops and denied requests for up to 32 recent matching ACP turns.
+- Preview images before sending. Keep the draft visible while picking a model and show reasoning depth, queued messages and pending settings in narrow sidebars.
+- Clarify which editor content is attached and how to use single-letter shortcuts.
+
+## 0.43.1
+
+- Reuse model choices and Codex access mode in new chats in the same folder and window. Approvals stay with the original chat.
+- Change model settings while receiving a reply. The next message uses the new settings.
+- Send an image without typing a question when the client and model support images.
+- Explain approval scope in prompts and move advanced instructions into a separate guide.
+
 ## 0.43.0
 
 - Move to `shenyingge.vichat`. Export from the old ID before switching. See the migration note under the build options.

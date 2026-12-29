@@ -19,7 +19,7 @@ function measure(){viewport.disconnect();viewport.observe(root)}
 window.addEventListener('resize',measure);
 measure();
 let state,waiting=false;
-const send=(type,data={})=>host.postMessage({type,...data});
+const send=(type,data={})=>host.postMessage({type,...data,session:root.dataset.session});
 box.placeholder=viText("Ask about the selection or press Enter to explain…");
 $('#attach').title=viText("Attach text or PDF");
 function update(s){
@@ -35,6 +35,8 @@ function update(s){
   $('#tierText').textContent=s.speed===viText("Fast")?viText("Fast"):'';
   $('#modelPicker').title=[s.agent,s.model||viText("Default model"),s.effort,s.speed].filter(Boolean).join(' · ');
   box.title=s.label;
+  const source=$('#sourceBar span');
+  if(source){source.textContent=s.label;source.title=s.label}
   if(s.keys?.menu)$('#modelPicker').title+=' ('+s.keys.menu+')';
   if(s.follow){
     box.placeholder=viText("Follow-up · ")+s.follow.slice(0,80);
@@ -79,6 +81,7 @@ $('#accessPicker').onclick=()=>{
 };
 $('#attach').onclick=()=>request('add');
 $('#go').onclick=()=>request('submit',{text:box.value});
+if($('#sourceBar'))$('#sourceBar button').onclick=()=>send('close');
 window.addEventListener('message',({data:m})=>{
   if(m.type==='state')update(m);
   if(m.type==='focus'&&(!document.hasFocus()||document.activeElement===document.body)){

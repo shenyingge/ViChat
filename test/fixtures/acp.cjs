@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 'use strict';
 const restore=require('node:path').basename(__filename)==='fixture-acp'&&process.env.VICHAT_RESTORE_FIXTURE;
-if(restore && !process.argv.includes('acp'))process.exit(0);
+// The interactive usage probe must not wait for a JSON-RPC session.
+if(!process.argv.includes('acp'))process.exit(0);
 const allowed=restore==='cursor'?'ask':'plan';
 let mode=restore?(restore==='cursor'?'agent':'auto'):'plan';
 const readline=require('node:readline');

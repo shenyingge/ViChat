@@ -74,6 +74,7 @@ function finish(cancelled = false) {
   } else emit({ id: active.id, result: { stopReason: cancelled ? 'cancelled' : 'end_turn' } });
   active = undefined;
 }
+let selectedModel = provider + '-fixture';
 function catalog() {
   const select = (id, values) => ({
     id,
@@ -86,7 +87,7 @@ function catalog() {
     sessionId,
     configOptions: [
       select('mode', cursor ? ['ask', 'plan', 'agent'] : ['plan', 'default', 'auto']),
-      select('model', [provider + '-fixture']),
+      select('model', scenario === 'switch' ? [selectedModel, selectedModel === 'other' ? provider + '-fixture' : 'other'] : [selectedModel]),
       ...(!cursor ? [select('thought_level', ['low', 'high'])] : [])
     ]
   };
@@ -192,7 +193,15 @@ createInterface({ input: process.stdin }).on('line', (raw) => {
     sessionId = p.sessionId || provider + '-' + process.pid;
     return reply(catalog());
   }
-  if (method === 'session/set_config_option') return reply(catalog());
+  if (method === 'session/set_config_option') {
+    if (scenario === 'switch') {
+      assert.ok(!active, 'ACP must not reconfigure an active prompt');
+      assert.equal(p.configId, 'model');
+      assert.equal(p.value, 'other');
+      selectedModel = p.value;
+    }
+    return reply(catalog());
+  }
   if (method === 'turn/interrupt' || method === 'session/cancel') {
     assert.equal(p.threadId || p.sessionId, sessionId);
     if (codex) {
@@ -208,7 +217,18 @@ createInterface({ input: process.stdin }).on('line', (raw) => {
   assert.equal(p.threadId || p.sessionId, sessionId);
   assert.ok(!active);
   prompts++;
-  const message = (codex ? p.input : p.prompt)[0].text.split('\n')[0];
+  const blocks = codex ? p.input : p.prompt;
+  const message = blocks[0].text.split('\n')[0];
+  if (scenario === 'images') {
+    assert.equal(message, '');
+    assert.equal(blocks.length, 2);
+    assert.equal(blocks[1].type, 'image');
+    if (codex) assert.match(blocks[1].url, /^data:image\/png;base64,iVBOR/);
+    else {
+      assert.equal(blocks[1].mimeType, 'image/png');
+      assert.match(blocks[1].data, /^iVBOR/);
+    }
+  }
   if (message === 'pretend-trust') return fail(-32600, 'Workspace Trust Required: example is not trusted.');
   if (errors.has(message)) return fail(...errors.get(message));
   const turn = { id: 'turn-' + process.pid + '-' + prompts, status: 'inProgress' };
@@ -224,6 +244,12 @@ createInterface({ input: process.stdin }).on('line', (raw) => {
       method: 'session/request_permission',
       params: { sessionId, options: [{ kind: 'allow_once', optionId: 'yes' }] }
     });
+  if (scenario === 'switch') {
+    const model = codex ? p.model : selectedModel;
+    if (message.startsWith('hold/')) return delta(model);
+    delta(model);
+    return finish();
+  }
   if (message.startsWith('hold/')) return delta(message);
   if (message.startsWith('stream/')) {
     const count = Number(message.slice(7));

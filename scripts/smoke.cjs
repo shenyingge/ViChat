@@ -1,4 +1,5 @@
 'use strict';
+const { testCredentials } = require('./test-credentials.cjs');
 // Launch a temporary Extension Development Host. The fixture never contacts an AI service.
 const fs = require('node:fs');
 const path = require('node:path');
@@ -58,6 +59,8 @@ try {
       'vichat.defaultAccess':'full','vichat.inlineAccess':'full','vichat.confirmFullAccess':false
     }));
     fs.writeFileSync(at('profile/User/settings.json'), JSON.stringify({
+      'typescript.disableAutomaticTypeAcquisition':true,
+      ...(!insiders?{'vichat.inlineComposer':false}:{}),
       'security.workspace.trust.startupPrompt':'never','vichat.openOnStartup':false, 'vichat.codexPath':bin,
       'vichat.antigravityPath':acp, 'vichat.cursorPath':acp,
       'telemetry.telemetryLevel':'off','update.mode':'none','extensions.autoUpdate':false,
@@ -78,8 +81,8 @@ try {
         '--disable-backgrounding-occluded-windows'] : []),
       ...(direct?[]:['--wait']), '--verbose',
       '--user-data-dir='+at('profile'),'--extensions-dir='+at('extensions'),
-      '--use-inmemory-secretstorage','--disable-extension=vscode.github-authentication',
-      '--disable-extension=vscode.microsoft-authentication','--disable-extension=vscode.github',
+      ...testCredentials(),
+      '--disable-extension=vscode.github',
       '--disable-extension=vscode.git','--disable-extension=github.copilot-chat',
       '--disable-extensions','--disable-updates','--skip-welcome','--skip-release-notes',
       ...(restricted ? [] : ['--disable-workspace-trust']),'--extensionDevelopmentPath='+at('extension'),

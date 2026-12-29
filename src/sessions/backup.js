@@ -65,6 +65,7 @@ function clean({ sessions, settings, answers }) {
       check(valid(row));
       once(row.id);
       const out = pick(row, fields);
+      if (out.turnInfo != null) out.turnInfo = require('./turn-info').clean(out.turnInfo);
       if (out.modelOptions != null) out.modelOptions = options(out.modelOptions);
       if (!['ask', 'plan', 'default'].includes(out.restrictedMode)) delete out.restrictedMode;
       check(['projectId', 'name'].every((k) => out[k] == null || typeof out[k] === 'string'));

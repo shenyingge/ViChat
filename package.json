@@ -2,7 +2,7 @@
   "name": "vichat",
   "displayName": "ViChat",
   "publisher": "shenyingge",
-  "version": "0.43.0",
+  "version": "0.43.3",
   "private": true,
   "license": "MIT",
   "repository": {
@@ -317,6 +317,9 @@
       ]
     },
     "viewsContainers": {
+      "panel": [
+        { "id": "vichat-questions", "title": "ViChat", "icon": "media/vichat.svg" }
+      ],
       "secondarySidebar": [
         {
           "id": "vichat",
@@ -326,6 +329,15 @@
       ]
     },
     "views": {
+      "vichat-questions": [
+        {
+          "id": "vichat.codePanel",
+          "name": "%vichat.codePanel.title%",
+          "type": "webview",
+          "icon": "media/vichat.svg",
+          "when": "isWorkspaceTrusted && vichat.codePanelOpen"
+        }
+      ],
       "vichat": [
         {
           "id": "vichat.chat",

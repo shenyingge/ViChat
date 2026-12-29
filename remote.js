@@ -5,6 +5,7 @@ const {Conversation}=require('./conversation');
 const {agents,Link,parseModels}=require('./acp');
 const files=require('./attachments');
 const cli=require('./cli-options');
+const turns=require('./src/sessions/turn-info');
 // ACP can include terminal output, secrets and reasoning. Retain only tool categories and states.
 function tool(row,u){
   if(!row||!['tool_call','tool_call_update'].includes(u?.sessionUpdate)||typeof u.toolCallId!=='string')return false;
@@ -26,6 +27,7 @@ class RemoteChat extends Conversation {
     this.remote=t.provider;this.provider=t.provider;this.agentName=agents[t.provider].name;
     this.confirmTrust=confirmTrust;this.sid=t.sid;this.save=save;this.approve=approve;this.saved=cli.previous(t);
     this.restrictedMode=t.restrictedMode;
+    this.turnInfo=turns.clean(t.turnInfo);
     this.access='read'; // Only the external CLI owns permissions. No Codex policy is sent.
   }
   notify(){}
@@ -33,7 +35,7 @@ class RemoteChat extends Conversation {
   close(){clearTimeout(this.frame);this.connected=false;this.link?.close()}
   record(){
     if(!this.id)return;
-    this.save({id:this.id,sid:this.sid,provider:this.remote,cwd:this.cwd,projectId:this.projectId,name:this.label,model:this.model,modelOptions:cli.modelPreferences(this.cliOptions),restrictedMode:this.restrictedMode,updatedAt:this.updated});
+    this.save({id:this.id,sid:this.sid,provider:this.remote,cwd:this.cwd,projectId:this.projectId,name:this.label,model:this.model,modelOptions:cli.modelPreferences(this.cliOptions),restrictedMode:this.restrictedMode,turnInfo:this.turnInfo,updatedAt:this.updated});
   }
   async connect(){
     if(this.loadingModels)return this.loadingModels;
@@ -47,6 +49,10 @@ class RemoteChat extends Conversation {
     return this.loadingModels;
   }
   async connectWithTrust(){
+    // CLI notifications during model restoration can report a temporary mode.
+    // Protect direct callers as well as the sidebar until restoration finishes.
+    const picking=this.picking;
+    this.picking=true;
     try{return await this.open()}
     catch(e){
       if(this.remote!=='cursor'||!e.untrustedPath||!this.confirmTrust)throw e;
@@ -54,8 +60,8 @@ class RemoteChat extends Conversation {
       const directory=await this.confirmTrust(this,e.untrustedPath);
       if(!directory)throw Error(viText("Cursor does not trust this directory yet. Select Retry to confirm."));
       // Retry setup once in a fresh process. Never replay a user turn.
-      return this.open(directory);
-    }
+      return await this.open(directory);
+    }finally{this.picking=picking}
   }
   async open(trustedDirectory){
     const cwd=trustedDirectory||this.cwd;
@@ -85,21 +91,56 @@ class RemoteChat extends Conversation {
     if(welcome.protocolVersion!==1)throw Error(viText("CLI does not support ACP v1. Update the CLI."));
     this.image=!!welcome.agentCapabilities?.promptCapabilities?.image;
     const args={cwd,mcpServers:[]},history=[];
-    let row;
+    let row,planPrefix=false;
+    function appendUser(text,start=false){
+      if(start||!row||row.text||row.activity.length){
+        row={id:randomUUID(),question:'',text:'',activity:[]};
+        history.push(row);
+      }
+      row.question+=text;
+    }
+    function flushCommand(){
+      if(planPrefix)appendUser('/plan');
+      planPrefix=false;
+    }
     link.update=m=>{
       if(!this.sid||m.sessionId!==this.sid)return;
       const u=m.update;
+      if(u?.sessionUpdate==='user_message_chunk'&&u.content?.type==='text'){
+        const text=u.content.text;
+        // Antigravity emits a separate Plan command and a space-prefixed
+        // prompt, even if the previous turn ended before its first reply.
+        if(planPrefix&&text.startsWith(' ')){
+          planPrefix=false;
+          if(row&&!row.text&&!row.activity.length)row.notice=viText("No reply recorded");
+          appendUser(text.slice(1),true);
+        }else{
+          flushCommand();
+          if(this.remote==='antigravity'&&text==='/plan')planPrefix=true;
+          else appendUser(text);
+        }
+        return;
+      }
+      flushCommand();
       if(tool(row,u)||u?.content?.type!=='text')return;
-      if(u.sessionUpdate==='user_message_chunk'){
-        if(!row||row.text||row.activity.length){row={id:randomUUID(),question:'',text:'',activity:[]};history.push(row)}
-        row.question+=u.content.text;
-      }else if(u.sessionUpdate==='agent_message_chunk'&&row)row.text+=u.content.text;
+      if(u.sessionUpdate==='agent_message_chunk'&&row)row.text+=u.content.text;
     };
     let result;
     if(this.sid){
       if(!welcome.agentCapabilities?.loadSession)throw Error(viText("This CLI cannot resume previous sessions. Start a new chat."));
       result=await link.request('session/load',{...args,sessionId:this.sid});
-      if(history.length)this.entries=history.map(x=>({...x,...files.unpack(x.question)}));
+      flushCommand();
+      if(history.length)this.entries=history.map((x,index)=>{
+        const entry={...x,...files.unpack(x.question)};
+        const info=turns.lookup(this.turnInfo,this.id,index,entry);
+        if(info){
+          entry.durationMs=info.ms;
+          if(info.modelName)entry.modelName=info.modelName;
+          if(info.status==='stopped')entry.notice=viText("Generation stopped");
+          if(info.status==='denied')entry.notice=viText("Permission declined. The requested action was not approved.");
+        }
+        return entry;
+      });
     }else{
       result=await link.request('session/new',args);
       if(!result.sessionId)throw Error(viText("The CLI did not return a valid session."));
@@ -204,6 +245,28 @@ class RemoteChat extends Conversation {
       this.frame=undefined;if(this.pending===p)this.changed(this,'stream');
     },48);
   }
+  async applyNextOptions(p){
+    if(!p.nextModel&&!p.nextOptions?.size)return;
+    this.picking=true;
+    try{
+      if(!this.connected||this.link.closed)throw Error(viText("Disconnected. Select Retry."));
+      if(p.nextModel){
+        await this.pick(p.nextModel);
+        if(this.model!==p.nextModel)throw Error(viText("The CLI did not confirm the selected model. Check the model picker."));
+      }
+      for(const [id,value] of p.nextOptions||[]){
+        const option=this.cliOptions?.find(x=>x.id===id&&x.category!=='mode');
+        if(!option?.options.some(x=>x.value===value))throw Error(viText("CLI did not confirm this setting. Try again."));
+        if(option.currentValue!==value)await this.configure(option,value);
+      }
+      // Some clients return a full catalog and reset earlier choices on
+      // each config update. Confirm the final combination before draining.
+      if((p.nextModel&&this.model!==p.nextModel)||[...(p.nextOptions||[])].some(([id,value])=>
+        !this.cliOptions?.some(x=>x.category!=='mode'&&x.id===id&&x.currentValue===value)))
+        throw Error(viText("CLI did not confirm this setting. Try again."));
+      this.modelMemory?.rememberSelection(this);
+    }finally{this.picking=false}
+  }
   async send(question,queued=false){
     if(this.pending||this.picking)throw Error(viText("CLI is busy."));
     if(!queued)this.draft=question;
@@ -212,34 +275,48 @@ class RemoteChat extends Conversation {
       this.changed(this,'failed');throw Error(this.writerMessage);
     }
     if(this.files.some(f=>f.url)&&!this.image)throw Error(this.agentName+viText(" does not advertise image support. Remove images before sending."));
+    this.writerMessage='';
     const attachments=this.files.slice(),start=Date.now();
     const prompt=files.inputs(question,attachments).map(x=>{
       if(x.type==='text')return {type:'text',text:x.text};
       const [,mimeType,data]=x.url.match(/^data:(image\/[^;]+);base64,(.+)$/);
       return {type:'image',data,mimeType};
     });
-    const p=this.pending={question,originalDraft:question,queued,options:{files:attachments,access:'read'},text:'',activity:[],progress:{start,last:start,phase:viText("Processing"),approvals:0}};
+    const modelName=this.models?.find(m=>m.id===this.model)?.name||this.model;
+    const p=this.pending={question,modelName,originalDraft:question,queued,options:{files:attachments,access:'read'},text:'',activity:[],progress:{start,last:start,phase:viText("Processing"),approvals:0}};
     if(!queued)this.draft='';
     this.files=[];this.revision++;this.changed(this,'start');
-    let error,notice='';
+    let error,notice='',stopped=false;
     try{
       const result=await this.link.request('session/prompt',{sessionId:this.sid,prompt});
-      if(!p.stopRequested&&p.permissionDenied&&!p.text.trim())notice=viText("Permission declined. The requested action was not approved.");
-      else if(result.stopReason==='cancelled'||p.stopRequested)notice=viText("Generation stopped");
+      stopped=result.stopReason==='cancelled'||!!p.stopRequested;
+      if(stopped)notice=viText("Generation stopped");
+      else if(p.permissionDenied&&!p.text.trim())notice=viText("Permission declined. The requested action was not approved.");
       else if(result.stopReason!=='end_turn')notice=viText("Turn ended · ")+(result.stopReason||viText("No reason provided"));
       if(!p.text&&!notice)notice=viText("CLI returned no text.");
     }catch(e){
-      if(p.stopRequested)notice=viText("Generation stopped");
+      if(p.stopRequested){stopped=true;notice=viText("Generation stopped")}
       else {error=e;notice=e.message;this.restore(p);this.modelError=true;this.link.close();this.writerMessage=notice}
     }finally{
       clearTimeout(p.cancelTimer);clearTimeout(this.frame);this.frame=undefined;this.pending=undefined;
     }
+    if(!error&&(p.nextModel||p.nextOptions?.size)){
+      try{await this.applyNextOptions(p)}
+      catch(e){
+        this.writerMessage=viText("Next message paused. Check the model settings. ")+e.message;
+        notice=[notice,this.writerMessage].filter(Boolean).join('\n');
+      }
+    }
     if(!error||p.text){
       if(!this.id){
         this.id='acp:'+this.remote+':'+randomUUID();this.isNew=false;
-        this.label=this.agentName+' · '+question.replace(/\s+/g,' ').slice(0,56);
+        this.label=this.agentName+' · '+(question||attachments[0]?.name||viText('Image')).replace(/\s+/g,' ').slice(0,56);
       }
-      this.entries.push({id:randomUUID(),question,files:attachments.map(files.info),text:p.text,notice,activity:p.activity,durationMs:Date.now()-start});
+      const detail=p.permissionDenied&&!notice?viText("Permission declined. The requested action was not approved."):notice;
+      const entry={id:randomUUID(),question,modelName,files:attachments.map(files.info),text:p.text,notice:detail,activity:p.activity,durationMs:Math.max(0,Date.now()-start)};
+      const status=stopped?'stopped':p.permissionDenied?'denied':'';
+      this.turnInfo=turns.remember(this.turnInfo,this.id,this.entries.length,entry,status);
+      this.entries.push(entry);
       this.updated=Math.floor(Date.now()/1000);this.record();this.changed(this,'attached');
     }
     if(p.recalling)this.takeText(p.question,p.options.files);

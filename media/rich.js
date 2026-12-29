@@ -38,6 +38,12 @@ function richView(send,node){
     }
     return img;
   }
+  function draftImage(m){
+    if(!/^data:image\/(png|jpeg|webp);base64,/.test(m.url))return;
+    const img=document.createElement('img');
+    img.className='draftPreview';img.dataset.imageId=m.id;
+    img.alt=m.name;img.src=m.url;show(img);
+  }
   function preview(m){
     if(m.html)return m.value?html(m.value):show(node('p','',viText("Only HTML files in the working directory or workspace up to 8 MB can be previewed.")));
     if(m.value&&cache.size<16)cache.set(m.target,m.value);
@@ -415,5 +421,5 @@ function richView(send,node){
       }
     }
   }
-  return {preview,activity,decorate,finishCode,forms,promptRows,answerResult};
+  return {preview,draftImage,activity,decorate,finishCode,forms,promptRows,answerResult};
 }

@@ -1,5 +1,9 @@
 'use strict';
 function messageInput({ $, input, send, state, afterSubmit }) {
+  function canSubmit() {
+    const { busy, hasImage } = state();
+    return !!input.value.trim() || (!busy && hasImage);
+  }
   function updateInput() {
     const { busy, queueMode } = state();
     $('#traceProject').disabled = $('#reviewDiff').disabled = !!input.value || input.readOnly;
@@ -18,14 +22,14 @@ function messageInput({ $, input, send, state, afterSubmit }) {
     go.title = label;
     go.setAttribute('aria-label', label);
     go.hidden = !!busy && !input.value.trim();
-    go.classList.toggle('empty', !input.value.trim());
+    go.classList.toggle('empty', !canSubmit());
     go.querySelector('use').setAttribute(
       'href',
       !busy ? '#i-up' : queueMode === 'queue' ? '#i-queue' : '#i-steer'
     );
   }
   function submit(invert = false) {
-    if ($('#go').disabled || !input.value.trim()) return;
+    if ($('#go').disabled || !canSubmit()) return;
     const { busy, turn } = state();
     const value = input.value;
     input.value = '';
