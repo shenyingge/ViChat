@@ -39,7 +39,7 @@
     "@vscode/vsce": { "minimatch": "11.0.28" }
   },
   "devDependencies": {
-    "@vscode/test-electron": "3.1.0",
+    "@vscode/test-electron": "4.0.0",
     "@vscode/vsce": "4.1.1",
     "eslint": "10.17.0",
     "globals": "17.15.1",
