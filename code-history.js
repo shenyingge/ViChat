@@ -102,7 +102,7 @@ function create(editor,db,api){
   function mount(at,reveal){
     // Inset anchors cannot move. Keep the previous list listening until its replacement is ready.
     let inset;
-    if(createInset)try{
+    if(createInset&&!api.panelOnly)try{
       inset=createInset(editor,at,config.height,{enableScripts:true,localResourceRoots:[]});
     }catch(error){
       if(!api.openPanel)throw error;
@@ -210,11 +210,15 @@ function create(editor,db,api){
   async function open(initial){
     if(!initial&&!(await load()))return;
     if(!valid()){dispose();return true}
-    if(!createInset&&!api.openPanel){
+    if(api.inlineAnswer||(!createInset&&!api.openPanel)){
       dispose();return fallback();
     }
     const lines=editor.visibleRanges.reduce((n,r)=>n+r.end.line-r.start.line,0);
-    const height=Math.max(6,Math.min(18,Math.floor(lines*0.45)));
+    // When the whole file fits, visibleRanges counts source lines, not viewport space.
+    // Leave room for the header, question, answer and controls even in a one-line file.
+    const fits=editor.visibleRanges.some(r=>r.start.line===0&&r.end.line===doc.lineCount-1);
+    const minimum=fits?Math.ceil(230/(editor.options.lineHeight||20)):6;
+    const height=Math.max(6,Math.min(18,Math.max(minimum,Math.floor(lines*0.45))));
     config={height,html:markup()};
     subscriptions.push(workspace.onDidCloseTextDocument(d=>{if(d===doc)dispose()}),
       workspace.onDidChangeTextDocument(e=>{if(e.document===doc&&e.contentChanges.length)dispose()}),
@@ -226,6 +230,7 @@ function create(editor,db,api){
     }catch(e){
       dispose();
       if(!/proposal|proposed api/i.test(e.message))throw e;
+      if(api.original)throw require('./src/chat/code-thread').originalUnavailable();
       if(initial)return false;
       await fallback();
     }
@@ -248,6 +253,7 @@ function create(editor,db,api){
     if(!active())return;
     preview(pick);
     if(!pick)return;
+    if(api.inlineAnswer&&pick.item.range)return api.inlineAnswer(pick.item,pick.item.range);
     if(choice.follow&&pick.item.range)return api.follow(pick.item,pick.item.range);
     const page=await workspace.openTextDocument({language:'markdown',content:pick.item.question+'\n\n'+pick.item.answer});
     if(active())await window.showTextDocument(page,{preview:true});

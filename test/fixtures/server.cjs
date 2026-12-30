@@ -19,6 +19,12 @@ lines.on('line', line => {
     const turn = { id: 't-' + process.pid, status: 'inProgress' };
     reply({ turn });
     emit({ method: 'turn/started', params: { threadId, turn } });
+    if (params.input?.[0]?.text?.includes('User question: Hold this reply\n')) {
+      emit({ method:'item/agentMessage/delta', params:{
+        threadId, turnId:turn.id, itemId:'response', delta:'Partial offline reply'
+      } });
+      return;
+    }
     emit({ method: 'item/agentMessage/delta', params: {
       threadId, turnId: turn.id, itemId: 'response', delta: 'Offline reply'
     } });

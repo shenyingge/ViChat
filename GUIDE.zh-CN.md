@@ -16,9 +16,16 @@
 
 **从开发版迁移**　先保存草稿并结束对话。若原来的 `localreview.codex-keys` 低于 0.42.0，请先在原 ID 下安装可信的 0.42.0 过渡包。导出本地备份、停用旧扩展并重载，再启用 `shenyingge.vichat`。请勿同时启用两个 ID。恢复备份后再次重载，确认历史记录完整再移除旧版。需要回退时先停用新版，再重新启用旧版。如果之前已启用行间显示，仅替换 `enable-proposed-api` 里的 ViChat 条目。
 
-**普通安装**　打开「扩展：从 VSIX 安装」，在 VS Code 或 Insiders 中选择稳定版安装包即可。两个版本共用扩展 ID `shenyingge.vichat`，同一配置文件只安装一个。在可信目录中选中代码后按 `Ctrl+Shift+A`，即可打开 ViChat 面板，使用模型选择、文本和 PDF 附件、回答卡片、文件历史与追问。面板默认位于编辑器下方，若曾移动过则沿用原位置，无需修改启动参数。
+**普通安装**　在 VS Code 或 Insiders 中安装稳定版即可。两个安装包共用扩展 ID `shenyingge.vichat`，每个配置文件只安装一个。在可信工作区选中代码，按 `Ctrl+Shift+A`。提问框和流式回答默认显示在选区最后一行下方，无需额外配置。点击回复按钮即可在同一处继续追问。
 
-**可选的行间显示**　Insiders 安装包默认使用相同的面板。若希望在代码行间显示，请在 VS Code Insiders 中安装 Insiders 包，在「首选项：配置运行时参数」的 `enable-proposed-api` 数组中添加 `shenyingge.vichat`，保留已有条目，然后完全退出并重新打开 Insiders。详见 [VS Code 实验接口指南](https://code.visualstudio.com/api/advanced-topics/using-proposed-api)。ViChat 不会自行修改启动参数。需要原生评论框时可关闭 `vichat.inlineComposer`。
+**选区首行上方的原版卡片**　在编辑器里使用与侧栏相同的输入框、Markdown 回答卡片和文件历史。商店安装包不包含实验接口适配代码。
+
+1. 在 VS Code Insiders 中执行「扩展：从 VSIX 安装…」，选择 ViChat **Insiders 增强包**。两个包的 ID 相同，重新安装 Stable 会替换增强包。
+2. 执行「首选项：配置运行时参数」，在 `argv.json` 的 `enable-proposed-api` 数组中加入 `shenyingge.vichat`，保留已有条目。若尚未设置该项，在原有对象中添加 `"enable-proposed-api": ["shenyingge.vichat"]`。扩展本身不会修改该文件。可选安装脚本仅在传入 `--apply` 时更新该文件。详见 [VS Code 实验接口指南](https://code.visualstudio.com/api/advanced-topics/using-proposed-api)。
+3. 完全退出并重启 Insiders。将用户设置 `vichat.codeChatLocation` 设为 `original`，即可只用原版卡片。此选项优先于 `vichat.inlineComposer`。缺少增强包或授权时，ViChat 会提示如何设置，不会切换到其他界面。
+4. 在受信任的本地文件中选中代码，按 `Ctrl+Shift+A`。选区上方应出现侧栏同款输入框。按 `Enter` 发送，回答卡片中按 `i` 追问、`h` 回到历史、`Esc` 关闭。
+
+将位置改回 `inline` 可恢复自动选择，此时关闭 `vichat.inlineComposer` 可使用旧版提问框和悬浮回答。
 
 ## 检查本机工具
 
@@ -42,6 +49,8 @@
 
 选中一段连续代码，最多 24,000 个字符，按 `Ctrl+Shift+A`（`vichat.explain`）。未选中时使用当前行。按 `Enter` 发送，`Shift+Enter` 换行，`Esc` 取消。空问题默认请求解释代码。问题只发给选中的工具，不会发布到代码审查页面。
 
+在原生行间对话中，点击回形针添加、查看或移除文本和 PDF 附件。点击停止可中断回答，点击预览可在面板阅读完整回答。若希望始终使用独立面板，将 `vichat.codeChatLocation` 设为 `panel`，恢复默认使用 `inline`。更改在下次打开对话时生效。
+
 按 `Alt+M`（macOS 上为 `⌥M`）选择工具和模型。可选项取决于本机工具和账号。行内提问按工具分别记住模型、推理强度和速度，与侧栏偏好独立。将 `vichat.inlineProvider` 设为 `codex`（默认）、`cursor`、`antigravity`，或用 `current` 跟随侧栏。每次新提问都不附带侧栏聊天和以前的问答。
 
 选区提问的 `vichat.inlineAnswerLanguage` 默认值为 `ui`，按界面语言请求回答。可选 `zh-CN` 固定为简体中文、`en` 固定为英文或 `auto` 跟随问题语言。已有的手动设置会保留，此设置只影响选区提问。`vichat.inlineTimeout` 默认等待 120 秒，可调为 30–900 秒。请求失败或超时时可选择 **复制问题**，只复制问题文字，不包含选区和附件。
@@ -50,7 +59,7 @@
 
 在本地文件中运行 **ViChat: 当前文件问答历史**（`vichat.codeHistory`）。选择问题时可预览匹配的代码。文件有改动时，ViChat 会尝试重新定位选区，无法定位时保留原行号。查看历史不会请求 AI。
 
-可选的原生历史列表中，按回车打开回答。能定位到原代码的记录旁会显示回复按钮，点击后可继续提问。发送时会附带所选的一条历史问答和当前代码，不包含旧附件。
+在默认历史列表中按回车，定位成功的问答会回到原代码行间，无法定位的记录仍可在 Markdown 中阅读。追问只附带最近一条成功问答和当前代码，不包含旧附件。新建提问可开始独立对话。
 
 在 ViChat 卡片中，按 `j` 或 `k` 移动，`/` 筛选列表，`Enter` 查看回答，`h` 返回列表，`Esc` 关闭。定位成功后按 `i` 追问，发送时附上这一条问答和当前代码，不带以前的附件。关闭历史保存后，新回答卡片在关闭前仍可追问。点击文件链接，或按 `Tab` 聚焦后按 `Enter`，即可在同一编辑器组跳到对应行或选中代码范围。
 

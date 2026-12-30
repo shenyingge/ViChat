@@ -10,6 +10,19 @@ const { stage } = require('../scripts/package.cjs');
 const { checkSource, checkIdentity } = require('../scripts/check-source.cjs');
 const root = path.join(__dirname, '..');
 
+test('Both AI installation prompts pin the current release and include runnable commands', () => {
+  const clone = 'git clone --depth 1 --branch v' + pkg.version + ' ' + pkg.repository.url + ' ViChat-' + pkg.version;
+  const apply = 'node scripts/install-insiders.cjs --apply';
+  for (const name of ['README.md', 'README.zh-CN.md']) {
+    const text = fs.readFileSync(path.join(root, name), 'utf8');
+    const prompt = text.match(/```text\n([\s\S]*?)```/)[1].split('\n');
+    for (const command of [clone, apply, 'npm ci --ignore-scripts && ' + apply]) {
+      assert.ok(prompt.includes(command), 'Missing command in ' + name + ' ' + command);
+    }
+  }
+  assert.ok(fs.existsSync(path.join(root, 'scripts/install-insiders.cjs')));
+});
+
 test('Source and localized guide links, versions, IDs and shell examples stay aligned', () => {
   checkSource();
   assert.throws(() => checkIdentity(pkg, ''));
@@ -38,8 +51,14 @@ test('Both VSIX variants keep license notices and exclude repository-only materi
     const readme = fs.readFileSync(path.join(dir, 'README.md'), 'utf8');
     assert.doesNotMatch(readme, /repository-only|\]\((?!https:\/\/|#)/);
     for (const locale of ['en', 'zh-cn']) {
-      assert.ok(readme.includes('https://raw.githubusercontent.com/shenyingge/ViChat/v' +
-        pkg.version + '/docs/images/sidebar.' + locale + '.png'));
+      for (const clip of ['tour', 'inline']) {
+        const file = 'docs/videos/' + clip + '.' + locale + '.mp4';
+        assert.ok(readme.includes('https://github.com/shenyingge/ViChat/blob/v' +
+          pkg.version + '/' + file + ')'), 'Missing demo video: ' + file);
+        const video = fs.readFileSync(path.join(root, file));
+        assert.equal(video.toString('ascii', 4, 8), 'ftyp');
+        assert.ok(video.includes(Buffer.from('avc1')), 'Expected an H.264 video');
+      }
     }
     for (const page of ['PRIVACY', 'SECURITY']) {
       for (const suffix of ['', '.zh-CN']) {

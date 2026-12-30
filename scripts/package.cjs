@@ -9,14 +9,14 @@ const root = path.resolve(__dirname, '..');
 function bilingual(name, englishAnchor) {
   const english = fs.readFileSync(path.join(root, name + '.md'), 'utf8');
   const chinese = fs.readFileSync(path.join(root, name + '.zh-CN.md'), 'utf8');
-  // The store renders the VSIX without a checkout. Keep release screenshots
+  // The store renders the VSIX without a checkout. Keep demo videos
   // pinned to the corresponding version and link policy pages to current text.
   const version = require('../package.json').version;
   const base = 'https://github.com/shenyingge/ViChat';
   const standalone = text => text
     .replace(/<!-- repository-only -->[\s\S]*?<!-- end-repository-only -->\n*/g, '')
-    .replace(/\]\((docs\/images\/sidebar\.[\w-]+\.png)\)/g,
-      '](https://raw.githubusercontent.com/shenyingge/ViChat/v' + version + '/$1)')
+    .replace(/\]\((docs\/videos\/(?:inline|tour)\.(?:en|zh-cn)\.mp4)\)/g,
+      '](' + base + '/blob/v' + version + '/$1)')
     .replace(/\]\(((?:PRIVACY|SECURITY|GUIDE)(?:\.zh-CN)?\.md(?:#[^)]*)?)\)/g, '](' + base + '/blob/main/$1)');
   return standalone(english).trimEnd().replace('(' + name + '.zh-CN.md)', '(#simplified-chinese)') +
     '\n\n---\n\n' + standalone(chinese).replace(/^# .*/m, '# Simplified Chinese')
@@ -77,4 +77,4 @@ function build(target) {
 }
 
 if (require.main === module) build(process.argv[2]);
-module.exports = { stage };
+module.exports = { stage, build };

@@ -3,16 +3,23 @@ const {viText}=require('./localization');
 const providers=require('./src/providers');
 const {accumulate,output}=require('./events');
 
-async function codex({cwd,model,effort,serviceTier,prompt,access},signal){
+async function codex({cwd,model,effort,serviceTier,prompt,access,onText},signal){
   const {sandbox,approvalPolicy,sandboxPolicy}=require('./settings').modes[access];
   const items=new Map();
-  let id,finish;
+  let id,finish,nextFrame=0;
   const done=new Promise(resolve=>{finish=resolve});
   const client=providers.reader((method,data)=>{
     if(method==='disconnected')return finish({error:{message:viText("Codex disconnected")}});
     if(!id||data.threadId!==id)return;
     if(method==='turn/completed')return finish(data.turn);
-    if(method==='item/agentMessage/delta'||data.item?.type==='agentMessage')accumulate(items,method,data);
+    if(method==='item/agentMessage/delta'||data.item?.type==='agentMessage'){
+      accumulate(items,method,data);
+      // Bound full-message reconstruction even for very small token deltas.
+      if(onText&&!signal.aborted&&Date.now()>=nextFrame){
+        const text=output([...items.values()]).text;
+        if(text){nextFrame=Date.now()+50;onText(text)}
+      }
+    }
   });
   return providers.withResource(signal,client,async()=>{
     const info=await client.call('thread/start',{cwd,model,ephemeral:true,approvalPolicy,sandbox});
@@ -28,12 +35,14 @@ async function codex({cwd,model,effort,serviceTier,prompt,access},signal){
   },()=>finish({}));
 }
 
-async function acp({provider,cwd,model,modelOptions,prompt,trust,access},signal){
+async function acp({provider,cwd,model,modelOptions,prompt,trust,access,onText},signal){
   const full=access==='full';
   const mode=provider==='cursor'?(full?'agent':'ask'):(full?'auto':'plan');
   // The user opted in for this request only. Never create a persistent CLI rule.
   const approve=async (_,p)=>full&&!signal.aborted&&p.options?.some(x=>x.kind==='allow_once')?'allow_once':false;
-  const chat=providers.session(provider,{cwd,model,modelOptions},{approve,trust});
+  const chat=providers.session(provider,{cwd,model,modelOptions},{approve,trust,
+    draw:(state,kind)=>{if(kind==='stream'&&!signal.aborted&&state.pending?.text)onText?.(state.pending.text)}
+  });
   return providers.withResource(signal,chat,async()=>{
     await chat.connectWithTrust();
     signal.throwIfAborted();

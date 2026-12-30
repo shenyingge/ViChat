@@ -122,7 +122,11 @@ async function main() {
     }
     if (options.includes('--install-only')) return;
     require('./installed-ui.cjs').installedUI({ root, exe, cli, installed:current.dir });
-    note('Ordinary VSIX install passed without API flags: composer, offline answer card, follow-up and file history.');
+    note('Ordinary VSIX install passed without API flags: inline replies, follow-up, history and optional panel.');
+    if (inside) {
+      require('./installed-ui.cjs').installedUI({ root, exe, cli, installed:current.dir, original:true });
+      note('Insiders VSIX with argv.json passed: original composer, answer, follow-up, history and first-line selection.');
+    }
     function run(restore, pack, migrate = false, restricted = false) {
       const args = [
         path.join(repo, 'scripts/smoke.cjs'),

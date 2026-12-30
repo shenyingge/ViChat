@@ -20,7 +20,7 @@ const mocks = ['mock-chat.test.cjs', 'mock-transport.test.cjs'];
 const suites = mockOnly
   ? mocks
   : stress
-    ? ['sessions.test.cjs', 'acp.test.cjs', 'transport.test.cjs', 'conversation.test.cjs', ...mocks]
+    ? ['sessions.test.cjs', 'code-thread.test.cjs', 'providers.test.cjs', 'acp.test.cjs', 'transport.test.cjs', 'conversation.test.cjs', ...mocks]
     : files;
 for (const suite of mocks) if (!files.includes(suite)) throw Error('Missing suite: ' + suite);
 for (let run = 1; run <= (stress ? 10 : 1); run++) {

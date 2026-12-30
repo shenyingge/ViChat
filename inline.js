@@ -5,6 +5,7 @@ const {window,workspace,commands}=v;
 const controls=require('./inline-options');
 const {names}=controls;
 const createInset=require('./editor-insets');
+const threads=require('./src/chat/code-thread');
 const {inlineAccess,authorizeInline}=require('./inline-access');
 
 function capture(editor,selection=editor.selection){
@@ -25,11 +26,12 @@ function capture(editor,selection=editor.selection){
 function register(ctx,current,confirmTrust){
   let running,card,history;
   const openPanel=require('./src/chat/code-panel').registerCodePanel(v,ctx);
-  const enhanced=()=>workspace.getConfiguration('vichat').get('inlineComposer',true);
+  const placement=()=>threads.placement(workspace.getConfiguration('vichat'),!!createInset);
   const db=()=>require('./inline-store').store(ctx.globalStorageUri.fsPath);
   async function browse(){
     const editor=window.activeTextEditor;
     if(!workspace.isTrusted||editor?.document.uri.scheme!=='file')return;
+    if(input?.native&&input.source.previous&&!input.busy&&!input.picking&&!input.document?.getText()&&!input.files.length)await dismiss();
     if(input)return void window.showInformationMessage(viText("Finish or dismiss the current inline question first."));
     if(history){history.dispose();history=null;return}
     clear();
@@ -38,9 +40,12 @@ function register(ctx,current,confirmTrust){
     if(window.activeTextEditor!==editor||input||history)return;
     await showAnswer(editor);
   }
-  async function showAnswer(editor,answer){
+  async function showAnswer(editor,answer,mode=placement()){
     const view=require('./code-history').create(editor,db(),{
-      openPanel:enhanced()?openPanel:undefined,
+      openPanel:mode==='panel'?openPanel:undefined,
+      panelOnly:mode==='panel',
+      original:mode==='original',
+      inlineAnswer:mode==='thread'?(item,range)=>explain({item,range,editor}):undefined,
       close:()=>{if(history===view)history=null},
       follow:async(item,range)=>explain({item,range,editor})
     });
@@ -98,10 +103,28 @@ function register(ctx,current,confirmTrust){
       await commands.executeCommand('vscode-neovim.lua', "vim.cmd('stopinsert')");
     }
   }
+  async function focusReply(s){
+    if(!s?.native||s.busy||s.picking||!workspace.isTrusted||s.source.doc.isClosed)return;
+    const here=window.activeTextEditor;
+    if(here!==s.editor&&here?.document!==s.document)return;
+    s.thread.collapsibleState=v.CommentThreadCollapsibleState.Expanded;
+    await commands.executeCommand('workbench.action.focusActiveEditorGroup');
+    await wait(60);
+    if(input!==s||window.activeTextEditor!==s.editor||!window.state.focused)return;
+    const range=s.thread.range;
+    if(s.editor.selection.end.line!==range.end.line){
+      s.editor.selection=new v.Selection(range.start,range.end);
+      await wait(50);
+    }
+    if(input!==s||window.activeTextEditor!==s.editor)return;
+    await commands.executeCommand('workbench.action.focusCommentOnCurrentLine');
+    if(input===s&&window.activeTextEditor===s.editor)await commands.executeCommand('widgetNavigation.focusNext');
+  }
   async function explain(follow){
     const editor=window.activeTextEditor;
     if(!workspace.isTrusted||!editor)return;
     if(follow&&follow.editor!==editor)return;
+    const mode=placement();
     history?.dispose();
     const source=capture(editor,follow?.range);
     if(follow)source.previous=follow.item;
@@ -120,25 +143,35 @@ function register(ctx,current,confirmTrust){
     const anchor=source.doc.lineAt(source.range.start.line).range;
     editor.revealRange(anchor,v.TextEditorRevealType.InCenter);
     if(insert)await commands.executeCommand('vscode-neovim.send','<Esc>');
-    if(enhanced()){
-      const session={editor,source,provider,access,insert,prefs:controls.selected(ctx,provider)};
+    if(mode==='original'||mode==='inset'||mode==='panel'){
+      const session={editor,source,provider,access,insert,mode,prefs:controls.selected(ctx,provider)};
       const alive=()=>input===session&&workspace.isTrusted&&!source.doc.isClosed;
       const mounted=require('./inset').mount(session,anchor.start.line-1,{
-        alive,openPanel,close:()=>{if(input===session)return dismiss()},
+        alive,openPanel,panelOnly:mode==='panel',close:()=>{if(input===session)return dismiss()},
         catalog:signal=>controls.catalog(session,(c,path)=>confirmTrust(c,path,alive),signal),
         choose:(kind,pick)=>controls.choose(ctx,session,kind,current,(c,path)=>confirmTrust(c,path,alive),alive,pick),
         submit:text=>{if(alive())return submit({thread:session.thread,text})}
       });
       if(mounted){input=session;return}
+      if(mode==='original')throw threads.originalUnavailable();
     }
+    // The built-in focus command matches the selection's last line to the
+    // thread glyph. Keep the original text (including any trailing newline)
+    // in the request, but place the thread below the final selected line.
+    const {start,end}=source.range;
+    const last=end.line>start.line&&!end.character?source.doc.lineAt(end.line-1).range.end:end;
+    const attached=new v.Range(start,last);
+    if(editor.selection.end.line!==last.line)editor.selection=new v.Selection(start,last);
     const owner=v.comments.createCommentController('vichat.ask','ViChat');
     owner.options={prompt:viText("Ask ")+names[provider]+viText(" about this code"),placeHolder:viText("Type a question · Enter to send · Shift+Enter for a new line · Esc to cancel")};
     // Wait for the embedded editor's model to exist before routing keyboard focus.
     const opened=workspace.onDidOpenTextDocument(d=>{
       if(d.uri.scheme!=='comment'||d.uri.authority!=='vichat.ask')return;
-      opened.dispose();
       if(input?.thread!==thread)return;
+      if(input.document&&!input.document.isClosed)return;
+      const first=!input.document;
       input.document=d;
+      if(!first||input.busy)return;
       const active=()=>input?.thread===thread&&window.activeTextEditor===editor;
       setTimeout(async()=>{
         if(!active())return;
@@ -146,36 +179,48 @@ function register(ctx,current,confirmTrust){
           await commands.executeCommand('workbench.action.focusCommentOnCurrentLine');
           if(!active())return;
           await commands.executeCommand('widgetNavigation.focusNext');
-          if(input?.thread===thread)editor.revealRange(anchor,v.TextEditorRevealType.InCenter);
+          if(input?.thread===thread)editor.revealRange(source.doc.lineAt(last.line).range,v.TextEditorRevealType.InCenter);
         }catch(e){if(active()){await dismiss();void window.showErrorMessage('ViChat · '+e.message)}}
       },30);
     });
     // Start accepting text only once the embedded editor actually has focus.
     const focus=window.onDidChangeActiveTextEditor(e=>{
       if(!insert||!e||input?.thread!==thread||input.document!==e.document)return;
-      focus.dispose();
       void commands.executeCommand('vscode-neovim.lua', "vim.cmd('startinsert')").then(undefined,()=>{});
     });
-    const thread=owner.createCommentThread(source.doc.uri,anchor,[]);
+    const thread=owner.createCommentThread(source.doc.uri,attached,[]);
 
     thread.collapsibleState=v.CommentThreadCollapsibleState.Expanded;
     const close=workspace.onDidCloseTextDocument(d=>{if(d===source.doc&&input?.thread===thread)dismiss()});
-    input={editor,source,thread,provider,access,insert,prefs:controls.selected(ctx,provider),
-      dispose(){this.cancelCatalog?.();opened.dispose();focus.dispose();close.dispose();thread.dispose();owner.dispose()}};
-    controls.label(input);
+    const change=workspace.onDidChangeTextDocument(e=>{
+      if(input?.thread===thread&&input.native&&e.document===source.doc&&source.doc.version!==source.version){
+        const draft=input.busy?'':input.document?.getText();
+        input.controller?.abort('changed');
+        void dismiss();
+        const message=viText('The selection changed. Select the code again.');
+        if(draft)offerCopy(message,draft);
+        else void window.showInformationMessage(message);
+      }
+    });
+    input={editor,source,thread,provider,access,insert,files:[],prefs:controls.selected(ctx,provider),
+      dispose(){this.native?.dispose();this.controller?.abort();change.dispose();this.cancelCatalog?.();opened.dispose();focus.dispose();close.dispose();thread.dispose();owner.dispose()}};
+    if(mode==='legacy')controls.label(input);
+    else input.native=threads.create(v,input,names,controls.label);
   }
   const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
   async function adjust(kind,reply){
     const s=input;
-    if(!s||s.picking||!s.document||!workspace.isTrusted)return;
+    if(!s||s.picking||s.busy||!s.document||!workspace.isTrusted)return;
     const click=reply?.thread===s.thread;
-    if(!click&&window.activeTextEditor?.document!==s.document)return;
+    if(!click&&reply!==s.thread&&window.activeTextEditor?.document!==s.document)return;
     const alive=()=>input===s&&workspace.isTrusted&&!s.source.doc.isClosed&&!s.document.isClosed;
     const draft=click?reply.text:s.document.getText();
     const caret=s.caret;
     s.picking=true;
     try{
-      await controls.choose(ctx,s,kind,current,(c,path)=>confirmTrust(c,path,alive),alive);
+      if(kind==='files')await threads.manageFiles(v,s,alive);
+      else await controls.choose(ctx,s,kind,current,(c,path)=>confirmTrust(c,path,alive),alive);
+      if(alive())s.native?.refresh();
     }finally{
       // VS Code resets the form after the action resolves. Only restore the
       // original comment buffer, never a source editor or a replacement input.
@@ -203,9 +248,15 @@ function register(ctx,current,confirmTrust){
       },click?80:20);
     }
   }
+  function offerCopy(message,question){
+    const copy=v.l10n.t('Copy question');
+    void window.showErrorMessage('ViChat · '+message,copy).then(action=>{
+      if(action===copy)return v.env.clipboard.writeText(question);
+    });
+  }
   async function submit(reply){
     if(!input||reply?.thread!==input.thread||typeof reply.text!=='string')return;
-    if(input.picking)return;
+    if(input.picking||input.busy)return;
     const session=input;
     const {editor,source,provider,access,prefs,files}=session;
     const {doc,version,code,cwd,label,range}=source;
@@ -238,7 +289,7 @@ function register(ctx,current,confirmTrust){
       return;
     }
     const question=reply.text.trim()||viText("Explain how this code works.");
-    await dismiss();
+    if(!session.native)await dismiss();
     if(!valid())throw Error(viText('The selection changed. Select the code again.'));
     const config=workspace.getConfiguration('vichat');
     const {buildPrompt,timeoutMs}=require('./inline-prompt');
@@ -246,15 +297,27 @@ function register(ctx,current,confirmTrust){
     const prompt=files?.length?require('./attachments').inputs(body,files)[0].text:body;
     const ctl=new AbortController(),{signal}=ctl;
     running?.abort();running=ctl;
+    const native=session.native;
+    if(native){
+      session.busy=true;
+      session.controller=ctl;
+      native.start(question);
+    }
+    const present=()=>current()&&session.controller===ctl;
+    const onText=native?text=>{if(present()&&!signal.aborted)native.stream(text)}:undefined;
+    let failure,completed;
     const limit=timeoutMs(config);
     const timer=setTimeout(()=>ctl.abort('timeout'),limit);
-    const trust=(s,reported)=>confirmTrust(s,reported,()=>!signal.aborted&&valid()&&window.activeTextEditor===editor);
+    const trust=(s,reported)=>confirmTrust(s,reported,()=>{
+      const active=window.activeTextEditor;
+      return !signal.aborted&&valid()&&(active===editor||(native&&present()&&active?.document===session.document));
+    });
     try{
       const text=await window.withProgress({location:v.ProgressLocation.Notification,cancellable:true,title:names[provider]+viText(" · Answering ")+label},async (_,token)=>{
         const cancel=token.onCancellationRequested(()=>ctl.abort());
         if(token.isCancellationRequested)ctl.abort();
         try{
-          return await require('./analysis').analyze({provider,prompt,cwd,trust,access,
+          return await require('./analysis').analyze({provider,prompt,cwd,trust,access,onText,
             model:prefs.model,effort:prefs.effort,serviceTier:prefs.serviceTier,modelOptions:prefs.modelOptions},signal);
         }finally{cancel.dispose()}
       });
@@ -268,8 +331,15 @@ function register(ctx,current,confirmTrust){
           saved=await db().save(doc.uri.toString(),{...result,code});
         }catch{void window.showWarningMessage(viText("Could not save this answer to local file history."))}
       }
+      if(native){
+        if(present()&&!signal.aborted){
+          const item=saved||{...result,time:Date.now(),lines:range.end.line-range.start.line+(range.end.character?1:0)};
+          completed={...item,range};
+        }
+        return;
+      }
       if(!valid()||signal.aborted||history)return;
-      if(createInset||enhanced()){
+      if(createInset||session.inset){
         let target=editor;
         if(input||window.activeTextEditor!==editor||!range.contains(editor.selection.active)){
           const action=await window.showInformationMessage('ViChat · '+label+viText(" · Answer ready."),viText("View answer"));
@@ -279,7 +349,7 @@ function register(ctx,current,confirmTrust){
         }
         clear();
         const item=saved||{...result,time:Date.now(),lines:range.end.line-range.start.line+(range.end.character?1:0)};
-        if(await showAnswer(target,{...item,range}))return;
+        if(await showAnswer(target,{...item,range},session.mode||'inset'))return;
       }
       // Older hosts without editorInsets still have a native hover.
       installCard(source,provider,text);
@@ -295,10 +365,17 @@ function register(ctx,current,confirmTrust){
       const message=signal.reason==='timeout'
         ?v.l10n.t('No answer within {0} seconds. Adjust vichat.inlineTimeout if needed.',limit/1000)
         :e.message;
-      const copy=v.l10n.t('Copy question');
-      const action=await window.showErrorMessage('ViChat · '+message,copy);
-      if(action===copy)await v.env.clipboard.writeText(question);
-    }finally{clearTimeout(timer);if(running===ctl)running=undefined}
+      failure=message;
+      offerCopy(message,question);
+    }finally{
+      clearTimeout(timer);
+      if(running===ctl)running=undefined;
+      if(native&&present()){
+        session.controller=undefined;
+        session.busy=false;
+        native.finish(completed,failure);
+      }
+    }
   }
   const handle=fn=>async arg=>{try{await fn(arg)}catch(e){void window.showErrorMessage('ViChat · '+e.message)}};
   ctx.subscriptions.push(
@@ -317,7 +394,23 @@ function register(ctx,current,confirmTrust){
       await require('./history-removal').removeHistory(v,db(),doc);
     })),
     commands.registerCommand('vichat.askSubmit',handle(submit)),
-    commands.registerCommand('vichat.askDismiss',dismiss),
+    commands.registerCommand('vichat.replyInline',handle(arg=>{
+      if(input?.native&&(arg===input.thread||arg?.thread===input.thread))return focusReply(input);
+    })),
+    commands.registerCommand('vichat.askDismiss',arg=>{
+      if(!arg||arg===input?.thread||arg.thread===input?.thread)return dismiss();
+    }),
+    commands.registerCommand('vichat.stopInline',arg=>{
+      if(input?.native&&(arg===input.thread||arg?.thread===input.thread))input.controller?.abort();
+    }),
+    commands.registerCommand('vichat.expandAnswer',handle(async arg=>{
+      const s=input;
+      if(!s?.native||s.busy||s.picking||!s.source.previous||(arg!==s.thread&&arg?.thread!==s.thread))return;
+      if(s.document?.getText()||s.files.length)return void window.showInformationMessage(viText("Finish or dismiss the current inline question first."));
+      await dismiss();
+      if(workspace.isTrusted&&!input&&!history&&window.activeTextEditor===s.editor&&s.source.doc.version===s.source.version)
+        await showAnswer(s.editor,{...s.source.previous,range:s.source.range},'panel');
+    })),
     {dispose(){history?.dispose();input?.dispose();input=undefined;running?.abort();clear()}});
 }
 module.exports={register};

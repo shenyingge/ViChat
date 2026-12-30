@@ -64,8 +64,11 @@ function checkDist() {
     );
     const listing = unzip('-p',file,'extension/readme.md');
     for (const locale of ['en', 'zh-cn']) {
-      assert.ok(listing.includes('https://raw.githubusercontent.com/shenyingge/ViChat/v' +
-        manifest.version + '/docs/images/sidebar.' + locale + '.png)'));
+      for (const clip of ['tour', 'inline']) {
+        const file = 'docs/videos/' + clip + '.' + locale + '.mp4';
+        assert.ok(listing.includes('https://github.com/shenyingge/ViChat/blob/v' +
+          manifest.version + '/' + file + ')'), 'Missing demo video: ' + file);
+      }
     }
     for (const page of ['PRIVACY', 'SECURITY']) {
       for (const suffix of ['', '.zh-CN']) {

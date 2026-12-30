@@ -16,9 +16,16 @@ With no recent chats, **Find the entry point** and **Review local changes** fill
 
 **Upgrading from the development ID** — Save drafts and finish active turns. If you used `localreview.codex-keys` before 0.42.0, install the trusted 0.42.0 build under that same ID first. Export a local backup, disable the old extension, then reload before enabling `shenyingge.vichat`. Never enable both IDs together. Restore the backup, reload again and verify history before removing the original. If necessary, disable the new extension and re-enable the old one. If you previously enabled experimental insets, update only the ViChat entry in `enable-proposed-api`.
 
-**For a regular installation**, choose **Extensions: Install from VSIX** and select the Stable package in VS Code or Insiders. The two builds share the ID `shenyingge.vichat`. Install one per profile. In a trusted folder, select code and press `Ctrl+Shift+A`. The ViChat panel opens below the editor by default. It supports model selection, text and PDF attachments, answer cards, file history and follow-ups. No startup flags are required. VS Code remembers a custom panel location.
+**Regular installation** works with the Stable package in both VS Code and Insiders. The builds share the ID `shenyingge.vichat`. Install one per profile. In a trusted folder, select code and press `Ctrl+Shift+A`. The question and streaming reply appear below the last selected line. Use Reply to continue in the same thread.
 
-**Optional placement between lines** requires the Insiders build on VS Code Insiders. Its panel works without permission. To place the same controls inside the editor, add `shenyingge.vichat` to the `enable-proposed-api` array in **Preferences: Configure Runtime Arguments**, preserve other entries and restart Insiders. See the [VS Code proposal guide](https://code.visualstudio.com/api/advanced-topics/using-proposed-api). ViChat never edits these arguments. Turn off `vichat.inlineComposer` to keep using the native comment form.
+**Original cards above the first selected line** use the sidebar composer, a Markdown answer card and file history inside the editor. The Marketplace build does not include the experimental adapter.
+
+1. In VS Code Insiders, choose **Extensions: Install from VSIX…** and select the ViChat **Insiders** package. Both builds have the same ID. Installing the Stable build again replaces the adapter.
+2. Run **Preferences: Configure Runtime Arguments**. Add `shenyingge.vichat` to the `enable-proposed-api` array in `argv.json`, keeping any other IDs. If the key is missing, add `"enable-proposed-api": ["shenyingge.vichat"]` inside the existing object. The extension itself never edits this file. The optional installer updates it only with `--apply`. See the [VS Code proposal guide](https://code.visualstudio.com/api/advanced-topics/using-proposed-api).
+3. Fully quit all Insiders windows and restart the app. In **User Settings**, set `vichat.codeChatLocation` to `original` to require these cards. This takes priority over `vichat.inlineComposer`. Without the package or permission, ViChat explains the setup and does not switch to another UI.
+4. In a trusted local file, select code and press `Ctrl+Shift+A`. Look for the sidebar-style input above the selection. Press `Enter` to submit. On the answer card, use `i` to follow up, `h` for history and `Esc` to close.
+
+Return to `inline` for automatic placement. With this setting, turn off `vichat.inlineComposer` to keep the legacy comment and hover workflow.
 
 ## Check the local tools
 
@@ -42,6 +49,8 @@ For [Antigravity CLI](https://antigravity.google/docs/cli/reference/), check `ag
 
 Select one continuous range of up to 24,000 characters and press `Ctrl+Shift+A` (`vichat.explain`). With no selection, ViChat uses the current line. Press `Enter` to ask, `Shift+Enter` for a newline or `Esc` to cancel. An empty question asks for an explanation. They go directly to your chosen agent and do not post a review comment.
 
+In a native thread, use the paperclip to add, review or remove text and PDF attachments. Stop cancels a reply. Open Preview shows the answer in the panel. For the separate panel on every new conversation, set `vichat.codeChatLocation` to `panel`. Set it back to `inline` for the default placement.
+
 Use `Alt+M` (`⌥M` on macOS) for provider and model settings. Available options depend on your CLI and account. ViChat remembers the model, reasoning effort and speed for each inline provider separately from sidebar preferences. Set `vichat.inlineProvider` to `codex` (default), `cursor`, `antigravity` or `current` to follow the sidebar. Each new question starts without sidebar messages or previous exchanges.
 
 The default `vichat.inlineAnswerLanguage` setting (`ui`) requests an answer in the interface language. Choose `en` or `zh-CN` to request a specific language, or `auto` to match the question. Existing explicit choices are preserved. This setting only affects inline questions. Set `vichat.inlineTimeout` to 30–900 seconds (default 120). If a request fails or times out, **Copy question** copies only the question without the selection or attachments.
@@ -50,7 +59,7 @@ The default `vichat.inlineAnswerLanguage` setting (`ui`) requests an answer in t
 
 Run **ViChat: File Q&A History** (`vichat.codeHistory`) from a local file. Select a question to preview the matching lines. ViChat tries to relocate the original selection after edits. An unresolved item keeps its original line number. Opening history makes no AI request.
 
-In the optional native history picker, press Enter to read an answer or use the reply button beside a located selection to follow up. Only that exchange and the current code accompany the new question. Old attachments stay out of the follow-up.
+Press Enter in the default history picker to reopen a located exchange inline. Unmatched entries remain readable in Markdown. A follow-up includes only the last successful exchange and the current code. Old attachments stay out of the follow-up. Start a new question for a separate conversation.
 
 In ViChat cards, press `j` or `k` to move, `/` to filter the list, `Enter` to read, `h` to go back and `Esc` to close. Use `i` on a located answer to send that exchange and the current code as a follow-up without old attachments. A fresh answer supports follow-up while its card stays open even when saving is off. Click a file link or focus it with `Tab` and press `Enter` to jump to a line or range in the same editor group.
 

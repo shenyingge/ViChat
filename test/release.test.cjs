@@ -84,6 +84,15 @@ for (const variant of ['stable', 'insiders']) {
     const insiders = variant === 'insiders';
     assert.deepEqual(staged.enabledApiProposals, insiders ? ['editorInsets'] : undefined);
     assert.equal(staged.contributes.configuration.properties['vichat.inlineComposer'].default, true);
+    const location = staged.contributes.configuration.properties['vichat.codeChatLocation'];
+    assert.equal(location.default,'inline');
+    assert.deepEqual(location.enum,['inline','original','panel']);
+    const toolbar = staged.contributes.menus['comments/commentThread/title'];
+    for (const id of ['inline.files','replyInline','expandAnswer','stopInline','askDismiss']) {
+      const action = toolbar.find(a=>a.command==='vichat.'+id);
+      assert.ok(action.when.includes('commentController == vichat.ask'));
+      assert.ok(staged.contributes.commands.find(c=>c.command===action.command)?.icon);
+    }
     const [panel] = staged.contributes.views['vichat-questions'];
     assert.equal(panel.id, 'vichat.codePanel');
     assert.equal(panel.when, 'isWorkspaceTrusted && vichat.codePanelOpen');

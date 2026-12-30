@@ -2,6 +2,15 @@
 
 **English** · [简体中文](CHANGELOG.zh-CN.md)
 
+## 0.44.1
+
+- Set `vichat.codeChatLocation` to `original` to require the original Insiders cards above the selection. Missing permissions or an incompatible build now show setup guidance in this mode.
+
+## 0.44.0
+
+- Ask, stream answers and follow up below the selected code by default, without experimental APIs. Attach files, stop a reply or reopen an answer from file history.
+- Choose inline or panel placement with `vichat.codeChatLocation`. Keep custom cards on authorized Insiders builds, the legacy mode, existing history and model preferences.
+
 ## 0.43.3
 
 - Open the ViChat composer, answer cards and file history in the panel after a normal install of either VSIX. Select code and press `Ctrl+Shift+A`.

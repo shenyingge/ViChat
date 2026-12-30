@@ -4,10 +4,12 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { execFileSync, spawnSync } = require('node:child_process');
 
-function installedUI({ root, exe, cli, installed }) {
+function installedUI({ root, exe, cli, installed, original = false }) {
   root = fs.realpathSync(root);
   const at = (...parts) => path.join(root, ...parts);
-  for (const dir of ['probe', 'project', 'home', 'profile/User']) fs.mkdirSync(at(dir), { recursive:true });
+  const profile = original ? 'original-profile' : 'profile';
+  for (const marker of ['passed','failed','events']) fs.rmSync(at(marker), { force:true });
+  for (const dir of ['probe', 'project', 'home', profile + '/User']) fs.mkdirSync(at(dir), { recursive:true });
   fs.copyFileSync(path.join(__dirname, '../test/installed-ui.cjs'), at('probe/check.cjs'));
   fs.writeFileSync(at('probe/package.json'), JSON.stringify({
     name: 'vichat-install-check', publisher: 'localtest', version: '0.0.1', license: 'MIT',
@@ -18,8 +20,8 @@ function installedUI({ root, exe, cli, installed }) {
   cli('--install-extension', at('check.vsix'), '--force');
   fs.copyFileSync(path.join(__dirname, '../test/fixtures/server.cjs'), at('codex'));
   fs.chmodSync(at('codex'), 0o700);
-  fs.writeFileSync(at('project/sample.txt'), 'const sample = 1;\n');
-  fs.writeFileSync(at('profile/User/settings.json'), JSON.stringify({
+  fs.writeFileSync(at('project/sample.txt'), 'const sample = 1;\nconst other = 2;\n');
+  fs.writeFileSync(at(profile, 'User/settings.json'), JSON.stringify({
     'typescript.disableAutomaticTypeAcquisition':true,
     'vichat.codexPath':at('codex'), 'telemetry.telemetryLevel':'off',
     'update.mode':'none', 'extensions.autoUpdate':false, 'extensions.autoCheckUpdates':false,
@@ -29,7 +31,14 @@ function installedUI({ root, exe, cli, installed }) {
     'DBUS_SESSION_BUS_ADDRESS','LANG','LC_ALL','TMPDIR'].filter(k => process.env[k]).map(k => [k,process.env[k]]));
   Object.assign(env,{ HOME:at('home'), USERPROFILE:at('home'), VICHAT_INSTALL_PROBE:root,
     VICHAT_TEST_INSTALLED:installed, PATH:[root,path.dirname(process.execPath),'/usr/bin','/bin'].join(path.delimiter) });
-  const result = spawnSync(exe, ['--user-data-dir='+at('profile'), '--extensions-dir='+at('extensions'),
+  if (original) {
+    fs.mkdirSync(at('home/.vscode-insiders'), { recursive:true });
+    fs.writeFileSync(at('home/.vscode-insiders/argv.json'), JSON.stringify({
+      'enable-proposed-api':['shenyingge.vichat']
+    }));
+    env.VICHAT_TEST_ORIGINAL = '1';
+  }
+  const result = spawnSync(exe, ['--user-data-dir='+at(profile), '--extensions-dir='+at('extensions'),
     ...testCredentials(), ...hostedDisplayArgs(),
     '--disable-workspace-trust','--disable-updates','--skip-welcome','--skip-release-notes','--new-window',
     '--disable-extension=vscode.git','--disable-extension=github.copilot-chat','--disable-extension=vscode.github',

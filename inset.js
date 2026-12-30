@@ -75,11 +75,12 @@ function mount(s,line,api){
   }
   function display(){
     let next;
-    if(createInset)try{
+    if(createInset&&!api.panelOnly)try{
       next=createInset(s.editor,line,compact,{enableScripts:true,localResourceRoots:[]});
     }catch{
       // Some hosts expose the proposal but reject creating an inset.
     }
+    if(!next&&!api.panelOnly)return false;
     next??=api.openPanel();
     const markup=html(s.editor,next.docked);
     zone=s.inset=s.thread=next;
@@ -89,6 +90,7 @@ function mount(s,line,api){
     })];
     reveal();
     zone.webview.html=markup;
+    return true;
   }
   async function options(){
     // A webview cannot extend outside its frame. Keep the composer mounted,
@@ -164,20 +166,14 @@ function mount(s,line,api){
       if(m.type==='menu')await options();
       else if(m.type==='access')await api.choose('access',(_,rows)=>rows.find(x=>x.id===m.value));
       else if(m.type==='add'){
-        const paths=await window.showOpenDialog({canSelectMany:true,canSelectFolders:false,openLabel:viText("Attach text or PDF")});
-        for(const uri of paths||[]){
-          if(!api.alive()||uri.scheme!=='file')continue;
-          const file=await attachments.local(uri.fsPath);
-          if(file.url)throw Error(viText("Inline questions accept text and PDF files. Use the sidebar for images."));
-          attachments.add(s.files,file);
-        }
+        await require('./src/chat/code-thread').attachFiles({window},s,api.alive);
       }else if(m.type==='remove')s.files=s.files.filter(x=>x.id!==m.id);
     }finally{
       busy=false;
       if(api.alive()){send(state());focus()}
     }
   }
-  try{display()}catch(e){stop();throw e}
+  try{if(!display())return false}catch(e){stop();throw e}
   const mark=window.createTextEditorDecorationType({backgroundColor:new ThemeColor('editor.selectionBackground')});
   s.editor.setDecorations(mark,[s.source.range]);
   const closed=workspace.onDidCloseTextDocument(d=>{if(d===s.source.doc)api.close()});

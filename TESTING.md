@@ -7,7 +7,8 @@ Run `npm ci --ignore-scripts` with Node.js 22.13+ or 24. The unit suite uses tem
 | Check | Command | Expected result |
 | --- | --- | --- |
 | Regression suite | `npm test` | All applicable tests pass. Only the broken symbolic link check skips on Windows. |
-| Normal VSIX install | `npm run test:desktop -- stable` or `npm run test:desktop -- insiders` after packaging | On macOS or Linux a disposable test extension verifies the installed composer, offline answer card, follow-up and history without development mode or API flags. |
+| Normal VSIX install | `npm run test:desktop -- stable` or `npm run test:desktop -- insiders` after packaging | On macOS or Linux a disposable test extension verifies typed inline questions, follow-ups, streamed text, cancellation, history and the optional panel without development mode or API flags. |
+| Original cards | `npm run test:desktop -- insiders` | A second isolated profile grants ViChat access in a disposable argv.json. Real inset messages verify the input, answer, follow-up and history for first-line and interior selections. |
 | Native fallback | `npm run smoke:stable` | The original file stays unchanged. A typed question receives an offline reply. The saved answer reopens in Markdown. |
 | Desktop Insiders | `npm run smoke:insiders` | The extension activates with the proposal enabled, avoids the native comment editor and reaches the fixture. |
 | Packaging | `npm run package:all` | Two VSIX files carry both languages. Only the Insiders manifest requests editorInsets. |

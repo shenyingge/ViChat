@@ -76,3 +76,25 @@ for (const provider of providers)
     );
     assert.equal(result, provider + '/offline');
   });
+
+for (const provider of providers) {
+  test(provider + ' streams an inline answer, filters unrelated messages and cancels cleanly', async (t) => {
+    const { dir } = lab(t);
+    const { analyze } = require('../analysis');
+    const ctl = new AbortController();
+    const updates = [];
+    const timeout = setTimeout(() => ctl.abort(), 5000);
+    try {
+      await assert.rejects(analyze({
+        provider, cwd: dir, access: 'read', prompt: 'hold/partial',
+        onText(text) {
+          updates.push(text);
+          queueMicrotask(() => ctl.abort());
+        }
+      }, ctl.signal));
+      assert.deepEqual(updates, ['hold/partial']);
+    } finally {
+      clearTimeout(timeout);
+    }
+  });
+}

@@ -2,7 +2,7 @@
   "name": "vichat",
   "displayName": "ViChat",
   "publisher": "shenyingge",
-  "version": "0.43.3",
+  "version": "0.44.1",
   "private": true,
   "license": "MIT",
   "repository": {
@@ -118,6 +118,10 @@
       {"command": "vichat.inline.provider.codex", "title": "Codex"},
       {"command": "vichat.inline.provider.cursor", "title": "Cursor"},
       {"command": "vichat.inline.provider.antigravity", "title": "AG"},
+      {"command": "vichat.inline.files", "title": "%vichat.inline.files.title%", "icon": "$(attach)"},
+      {"command": "vichat.replyInline", "title": "%vichat.replyInline.title%", "icon": "$(reply)"},
+      {"command": "vichat.stopInline", "title": "%vichat.stopInline.title%", "icon": "$(debug-stop)"},
+      {"command": "vichat.expandAnswer", "title": "%vichat.expandAnswer.title%", "icon": "$(open-preview)"},
       {"command": "vichat.inline.options", "title": "%vichat.inline.options.title%"},
       {
         "command": "vichat.askSubmit",
@@ -125,7 +129,7 @@
       },
       {
         "command": "vichat.askDismiss",
-        "title": "%vichat.askDismiss.title%"
+        "title": "%vichat.askDismiss.title%", "icon": "$(close)"
       },
       {
         "command": "vichat.explain",
@@ -206,6 +210,13 @@
           "group": "navigation@90"
         }
       ],
+      "comments/commentThread/title": [
+        {"command": "vichat.inline.files", "group": "navigation@1", "when": "commentController == vichat.ask && !(commentThread =~ /:working:/)"},
+        {"command": "vichat.replyInline", "group": "navigation@0", "when": "commentController == vichat.ask && commentThread =~ /:answered:/"},
+        {"command": "vichat.expandAnswer", "group": "navigation@2", "when": "commentController == vichat.ask && commentThread =~ /:answered:/"},
+        {"command": "vichat.stopInline", "group": "navigation@3", "when": "commentController == vichat.ask && commentThread =~ /:working:/"},
+        {"command": "vichat.askDismiss", "group": "navigation@4", "when": "commentController == vichat.ask"}
+      ],
       "comments/commentThread/context": [
         {
           "command": "vichat.askSubmit",
@@ -283,6 +294,10 @@
         {"command": "vichat.inline.provider.cursor", "when": "false"},
         {"command": "vichat.inline.provider.antigravity", "when": "false"},
         {"command": "vichat.inline.options", "when": "false"},
+        { "command": "vichat.replyInline", "when": "false" },
+        { "command": "vichat.stopInline", "when": "false" },
+        { "command": "vichat.expandAnswer", "when": "false" },
+        { "command": "vichat.inline.files", "when": "false" },
         { "command": "vichat.askSubmit", "when": "false" },
         { "command": "vichat.askDismiss", "when": "false" },
         {
@@ -790,6 +805,13 @@
         "vichat.saveCodeHistory": {
           "type":"boolean","scope":"application","default":true,
           "description":"%vichat.saveCodeHistory.description%"
+        },
+        "vichat.codeChatLocation": {
+          "type": "string",
+          "scope": "application",
+          "enum": ["inline", "original", "panel"],
+          "default": "inline",
+          "description": "%vichat.codeChatLocation.description%"
         },
         "vichat.inlineComposer": {
           "type": "boolean",

@@ -7,7 +7,8 @@
 | 检查 | 命令 | 预期结果 |
 | --- | --- | --- |
 | 回归测试 | `npm test` | 所有适用测试通过。Windows 仅跳过失效符号链接检查。 |
-| 普通 VSIX 安装 | 打包后执行 `npm run test:desktop -- stable` 或 `npm run test:desktop -- insiders` | macOS 或 Linux 在独立窗口使用临时测试扩展，验证提问面板、离线回答卡片、追问和历史，不启用开发模式或实验启动参数。 |
+| 普通 VSIX 安装 | 打包后执行 `npm run test:desktop -- stable` 或 `npm run test:desktop -- insiders` | macOS 或 Linux 在独立窗口使用临时测试扩展，验证行间键入提问、追问、流式回答、取消、历史和可选面板，不启用开发模式或实验启动参数。 |
+| 原版行间卡片 | `npm run test:desktop -- insiders` | 第二个隔离环境通过临时 argv.json 仅为 ViChat 授权。通过真实卡片消息验证文件首行和中间行的输入、回答、追问和历史。 |
 | 原生兼容模式 | `npm run smoke:stable` | 源文件保持不变。输入问题后收到模拟回复，保存的回答能从历史列表重新打开。 |
 | 桌面 Insiders 版 | `npm run smoke:insiders` | 扩展在实验接口已启用时激活，不打开原生评论框，并能连接模拟工具。 |
 | 安装包 | `npm run package:all` | 两个 VSIX 都带有中英文文档，只有 Insiders 版声明 editorInsets。 |

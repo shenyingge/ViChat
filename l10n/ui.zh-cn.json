@@ -1,4 +1,9 @@
 {
+  "Original cards require the ViChat Insiders VSIX. In VS Code Insiders, add shenyingge.vichat to enable-proposed-api in Configure Runtime Arguments, then fully quit and reopen Insiders.": "原版卡片需要 ViChat Insiders 增强包。请在 VS Code Insiders 的「配置运行时参数」中，将 shenyingge.vichat 加入 enable-proposed-api 数组，然后完全退出并重新打开 Insiders。",
+  "Cancelled": "已取消",
+  "You": "你",
+  "Attachments": "附件",
+  "Remove": "移除",
   "Could not open the ViChat panel. ": "无法打开 ViChat 面板。",
   "Next": "下一条",
   "Press Esc in the input to use single-letter chat shortcuts.": "在输入框按 Esc 进入阅读模式，再使用单字母聊天快捷键。",
