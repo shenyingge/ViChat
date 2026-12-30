@@ -6,11 +6,28 @@
 
 [Insiders 增强包](https://github.com/shenyingge/ViChat/releases) · [扩展商店](https://marketplace.visualstudio.com/items?itemName=shenyingge.vichat) · [使用指南](GUIDE.zh-CN.md) · [隐私](PRIVACY.zh-CN.md) · [安全反馈](SECURITY.zh-CN.md)
 
-**[▶ 观看 ViChat 功能演示（70 秒）](docs/videos/tour.zh-cn.mp4)**
+<!-- repository-only -->
+
+https://github.com/user-attachments/assets/1cdbeb93-5f67-4ae6-9b4c-9503fcca4ecd
+
+<!-- end-repository-only -->
 
 `0:00` 选择工具、模型和权限 · `0:11` 在侧栏提问并跳转到源码 · `0:20` 在选区上方提问和追问 · `0:40` 搜索历史回答 · `0:47` 查找快捷键 · `0:53` 打开 Markdown 预览并搜索
 
-[只看行间对话（24 秒）](docs/videos/inline.zh-cn.mp4) · 视频在 VS Code Insiders 中使用 ViChat 0.44.1 实录，使用虚构示例文件和模拟 AI 回复。
+<!-- repository-only -->
+
+<details>
+<summary>只看行间对话（24 秒）</summary>
+
+https://github.com/user-attachments/assets/865560bb-927e-499d-a0ec-2a6c194f533b
+
+</details>
+
+<!-- end-repository-only -->
+
+视频在 VS Code Insiders 中使用 ViChat 0.44.1 实录，使用虚构示例文件和模拟 AI 回复。
+
+MP4 文件 · [完整演示（70 秒）](docs/videos/tour.zh-cn.mp4) · [行间对话（24 秒）](docs/videos/inline.zh-cn.mp4)
 
 ## 让 AI 帮你安装原版行间卡片
 

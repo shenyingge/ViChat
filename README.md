@@ -6,11 +6,28 @@ Select code in VS Code and press **`Ctrl+Shift+A`** to ask your AI tool about it
 
 [Insiders VSIX releases](https://github.com/shenyingge/ViChat/releases) · [Marketplace](https://marketplace.visualstudio.com/items?itemName=shenyingge.vichat) · [User guide](GUIDE.md) · [Privacy](PRIVACY.md) · [Security](SECURITY.md)
 
-**[▶ Watch the ViChat tour (71 s)](docs/videos/tour.en.mp4)**
+<!-- repository-only -->
+
+https://github.com/user-attachments/assets/77261e24-5386-4946-9201-bef1f8d96386
+
+<!-- end-repository-only -->
 
 `0:00` Choose a tool, model and permissions · `0:11` Ask in the sidebar and jump to the source · `0:21` Ask above the selection and follow up · `0:40` Search saved answers · `0:48` Find shortcuts · `0:54` Open and search a Markdown preview
 
-[Just show me inline chat (24 s)](docs/videos/inline.en.mp4) · Recorded in VS Code Insiders with ViChat 0.44.1, sample files and simulated AI replies.
+<!-- repository-only -->
+
+<details>
+<summary>Watch inline chat only (24 s)</summary>
+
+https://github.com/user-attachments/assets/c0482f6c-e4c9-45ae-996d-8136554b18cb
+
+</details>
+
+<!-- end-repository-only -->
+
+Recorded in VS Code Insiders with ViChat 0.44.1, sample files and simulated AI replies.
+
+MP4 files · [Full tour (71 s)](docs/videos/tour.en.mp4) · [Inline chat (24 s)](docs/videos/inline.en.mp4)
 
 ## Install the original cards with an AI assistant
 
